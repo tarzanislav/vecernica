@@ -1,0 +1,33 @@
+# Súkromné: nikdy na web ani na GitHub
+sukromne/
+*.sukromne.*
+*.xmltv
+*.xml.gz
+*.m3u
+*.m3u8
+*[Ee][Pp][Gg]*.xml
+*guide*.xml
+pristupy.json
+.env
+.env.*
+*.keystore
+*.jks
+*.p12
+*.pem
+*.key
+*.mobileprovision
+
+# Vytvorené pri zostavení
+node_modules/
+dist/
+build/
+target/
+*.log
+10-vydania/*
+!10-vydania/README.md
+03-data/stiahnute/
+.DS_Store
+Thumbs.db
+
+# Zoznamy z Histry sú súkromné
+histra-lists*.json

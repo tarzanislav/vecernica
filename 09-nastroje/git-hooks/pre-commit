@@ -1,0 +1,5 @@
+#!/bin/sh
+# SPDX-License-Identifier: Apache-2.0
+# Poistka súkromia. Spustí sa pred každým commitom.
+# Zapnutie: git config core.hooksPath 09-nastroje/git-hooks
+exec node 09-nastroje/strazca.mjs

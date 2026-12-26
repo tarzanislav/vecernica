@@ -1,0 +1,24 @@
+{
+  "name": "vecernica",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.6"
+  },
+  "description": "Večernica: osobný TV program",
+  "license": "Apache-2.0",
+  "repository": "github:tarzanislav/vecernica",
+  "scripts": {
+    "prepare": "node 09-nastroje/zapni-strazcu.mjs",
+    "zostav": "node 09-nastroje/zostav.mjs",
+    "typy": "tsc",
+    "test": "node 09-nastroje/testuj.mjs"
+  },
+  "devDependencies": {
+    "@fontsource-variable/sofia-sans": "^6.0.0",
+    "@fontsource-variable/sofia-sans-condensed": "^6.0.0",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.1.2"
+  }
+}
