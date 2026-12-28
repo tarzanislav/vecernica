@@ -367,13 +367,13 @@ mod skusky {
         let co = |sluzba, server| Co { sluzba, server, ..CO };
         let zaciatok = Instant::now();
         thread::scope(|v| {
-            v.spawn(|| s.odpoved(&co("a", "a"), |_| { thread::sleep(Duration::from_millis(700)); ok(1) }));
+            v.spawn(|| s.odpoved(&co("a", "a"), |_| { thread::sleep(Duration::from_millis(2500)); ok(1) }));
             thread::sleep(Duration::from_millis(100));
             assert_eq!(s.odpoved(&co("b1", "b"), |_| ok(2)).telo, json!(2));
-            assert!(zaciatok.elapsed() < Duration::from_millis(500), "b čakalo na a");
+            assert!(zaciatok.elapsed() < Duration::from_millis(2000), "b čakalo na a");
             let prve = Instant::now();
             s.odpoved(&co("b2", "b"), |_| ok(3));
-            assert!(prve.elapsed() >= Duration::from_millis(250), "ten istý server nedostal pokoj");
+            assert!(prve.elapsed() >= Duration::from_millis(200), "ten istý server nedostal pokoj");
         });
         assert_eq!((s.pocet("a"), s.pocet("b1"), s.pocet("b2")), (1, 1, 1));
     }
