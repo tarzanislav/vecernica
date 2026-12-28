@@ -636,7 +636,7 @@ function zlozStanicu(id: string, nazov: string, vlastne?: [string, string][]): S
     return s;
   }
   const z = zaradStanicu(id, nazov);
-  return z.krajina ? { id, nazov, krajina: z.krajina, poradie: z.poradie } : { id, nazov, poradie: z.poradie };
+  return { id, nazov, ...(z.krajina ? { krajina: z.krajina } : {}), poradie: z.poradie, ...(z.idStanice ? { idStanice: z.idStanice } : {}) };
 }
 
 // ---------------------------------------------------------------- zápis

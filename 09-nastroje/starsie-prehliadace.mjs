@@ -38,37 +38,49 @@ function farba(zapis, premenne) {
 
 const deklaracie = (telo) => Object.fromEntries([...telo.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]));
 
-/** Hotové farby pre každú tému a režim, pre prehliadače bez oklch(). */
-export function nahradneFarby(tokeny) {
-  const temy = [...tokeny.matchAll(/\[data-tema='(\w+)'\]\s*\{([^}]*)\}/g)].map((m) => [m[1], deklaracie(m[2])]);
+/** Všetky farby prerátané z tokenov: témy a druhy relácií, každá pre deň a noc. */
+export function vyrataneFarby(tokeny) {
+  const temy = [...tokeny.matchAll(/(?<!:root)\[data-tema='(\w+)'\]\s*\{([^}]*)\}/g)].map((m) => [m[1], deklaracie(m[2])]);
+  /** Vizáže: vlastné plochy témy a vlastné farby druhov. */
+  const plochy = Object.fromEntries([...tokeny.matchAll(/:root\[data-tema='(\w+)'\]\s*\{([^}]*)\}/g)].map((m) => [m[1], deklaracie(m[2].replace(/ !important/g, ''))]));
+  const druhyTem = {};
+  for (const m of tokeny.matchAll(/\[data-tema='(\w+)'\] \[data-druh='(\w+)'\]\s*\{([^}]*)\}/g)) (druhyTem[m[1]] ??= []).push([m[2], deklaracie(m[3])]);
   const bloky = [...tokeny.matchAll(/\n:root \{\n([\s\S]*?)\n\}/g)].map((m) => deklaracie(m[1]));
   const tmavy = deklaracie(/:root\[data-svetlo='noc'\][^{]*\{([\s\S]*?)\n\}/.exec(tokeny)[1]);
   const svetly = bloky[0], odvodene = bloky[1];
-  const druhy = [...tokeny.matchAll(/\[data-druh='(\w+)'\]\s*\{([^}]*)\}/g)].map((m) => [m[1], deklaracie(m[2])]);
+  const druhy = [...tokeny.matchAll(/(?<!\] )\[data-druh='(\w+)'\]\s*\{([^}]*)\}/g)].map((m) => [m[1], deklaracie(m[2])]);
   const zaklad = deklaracie(/\n\[data-druh\]\s*\{([^}]*)\}/.exec(tokeny)[1]);
-  const rezim = (premenneRezimu, selektory) => {
-    const v = [];
-    for (const [tema, cisla] of temy) {
-      const p = { ...cisla, ...premenneRezimu }, farby = {};
+  const farbyDruhov = (v, premenneRezimu) => v.map(([druh, d]) => { const p = { ...zaklad, ...premenneRezimu, ...d }; return [druh, Object.fromEntries(Object.entries(zaklad).filter(([, x]) => /^oklch\(/.test(x)).map(([k, x]) => [k, farba(x, p)]))]; });
+  const rezim = (premenneRezimu) => ({
+    temy: temy.map(([tema, cisla]) => {
+      const p = { ...cisla, ...premenneRezimu, ...plochy[tema] }, farby = {};
       for (const [k, x] of Object.entries(p)) if (/^oklch\(/.test(x)) farby[k] = farba(x, p);
       for (const [k, x] of Object.entries(odvodene)) farby[k] = farba(x, { ...p, ...farby });
-      v.push(`${selektory(tema === 'vecernica' ? ':not([data-tema])' : null).concat(selektory(`[data-tema='${tema}']`)).filter((s) => !(tema !== 'vecernica' && s.includes(':not([data-tema])'))).join(', ')} { ${Object.entries(farby).map(([k, x]) => `${k}: ${x};`).join(' ')} }`);
-    }
-    for (const [druh, d] of druhy) {
-      const p = { ...premenneRezimu, ...d };
-      v.push(`${selektory('').map((s) => `${s} [data-druh='${druh}']`).join(', ')} { --d: ${farba(zaklad['--d'], p)}; --dt: ${farba(zaklad['--dt'], p)}; }`);
-    }
-    return v.join('\n');
-  };
-  const vsetkoNoc = { ...svetly, ...tmavy };
+      return [tema, farby];
+    }),
+    druhy: farbyDruhov(druhy, premenneRezimu),
+    druhyTem: Object.fromEntries(Object.entries(druhyTem).map(([tema, v]) => [tema, farbyDruhov(v, premenneRezimu)])),
+  });
+  return { cisla: temy, plochy, den: rezim(svetly), noc: rezim({ ...svetly, ...tmavy }) };
+}
+
+/** Hotové farby pre každú tému a režim, pre prehliadače bez oklch(). */
+export function nahradneFarby(tokeny) {
+  const { cisla: temy, plochy, den, noc } = vyrataneFarby(tokeny);
+  const zapis = (farby, tema) => Object.entries(farby).map(([k, x]) => `${k}: ${x}${plochy[tema]?.[k] ? ' !important' : ''};`).join(' ');
+  const rezim = ({ temy: t, druhy, druhyTem }, selektory) => [
+    ...t.map(([tema, farby]) => `${selektory(tema === 'vecernica' ? ':not([data-tema])' : null).concat(selektory(`[data-tema='${tema}']`)).filter((s) => !(tema !== 'vecernica' && s.includes(':not([data-tema])'))).join(', ')} { ${zapis(farby, tema)} }`),
+    ...druhy.map(([druh, farby]) => `${selektory('').map((s) => `${s} [data-druh='${druh}']`).join(', ')} { ${zapis(farby)} }`),
+    ...Object.entries(druhyTem).flatMap(([tema, v]) => v.map(([druh, farby]) => `${selektory(`[data-tema='${tema}']`).map((s) => `${s} [data-druh='${druh}']`).join(', ')} { ${zapis(farby)} }`)),
+  ].join('\n');
   const s = (tvary) => (t) => (t === null ? [] : tvary.map((x) => x.replace(':root', `:root${t}`)));
   const vzorky = temy.map(([tema, c]) => `.prep[data-tema='${tema}'] i { background: linear-gradient(90deg, rgb(${oklchNaRgb(0.35, Number(c['--c']) * 4, Number(c['--h'])).join(', ')}) 50%, rgb(${oklchNaRgb(0.62, Number(c['--ca']), Number(c['--ha'])).join(', ')}) 50%); }`).join('\n');
   return `@supports not (color: oklch(0% 0 0)) {
-${rezim(svetly, s([':root']))}
+${rezim(den, s([':root']))}
 @media (prefers-color-scheme: dark) {
-${rezim(vsetkoNoc, s([":root:not([data-svetlo='den']):not([data-theme='light'])"]))}
+${rezim(noc, s([":root:not([data-svetlo='den']):not([data-theme='light'])"]))}
 }
-${rezim(vsetkoNoc, s([":root[data-svetlo='noc']", ":root[data-theme='dark']:not([data-svetlo='den'])"]))}
+${rezim(noc, s([":root[data-svetlo='noc']", ":root[data-theme='dark']:not([data-svetlo='den'])"]))}
 ${vzorky}
 }`;
 }

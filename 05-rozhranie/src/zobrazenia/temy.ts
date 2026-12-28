@@ -3,12 +3,14 @@ import type { Relacia } from '../../../03-data/schema/program.ts';
 import { DNI_ARCHIVU, forma, hhmm, jeProdukcia, klucTitulu, PODTEMY, TEMY, temyRelacie } from '../../../04-jadro/index.ts';
 import type { Tema } from '../../../04-jadro/index.ts';
 import { h, znacka } from '../prvky/html.ts';
-import { cislo, denSlovom, jeVidene, popisPreCitacku } from '../prvky/spolocne.ts';
+import { ikona, IKONA_TEMY, prazdnyStav } from '../prvky/kresba.ts';
+import { cislo, denSlovom, vDen, jeVidene, popisPreCitacku } from '../prvky/spolocne.ts';
+import { nastavenie } from '../nastavenia.ts';
 import { nazovStanice, okno, p, polnocDna, sitoObdobia, uloz, volby } from '../stav.ts';
 
 const NAHLAD = 8;
 const prekresli = (e: Event) => (e.target as HTMLElement).dispatchEvent(new CustomEvent('prekresli', { bubbles: true }));
-interface Titul { r: Relacia; pocet: number }
+interface Titul { r: Relacia; vsetky: Relacia[] }
 
 /** Celá ponuka rozdelená podľa toho, o čo ide. Rovnaký titul je v téme iba raz. */
 export function temy(): HTMLElement {
@@ -30,21 +32,29 @@ export function temy(): HTMLElement {
     for (const t of temyRelacie(r, p.umelecke.has(r.stanica))) {
       const m = skupiny.get(t)!, mam = m.get(kluc);
       // Pri minulosti je zaujímavé posledné vysielanie, inak najbližšie.
-      if (!mam) m.set(kluc, { r, pocet: 1 }); else { mam.pocet++; if (minulost ? r.od > mam.r.od : r.od < mam.r.od) mam.r = r; }
+      if (!mam) m.set(kluc, { r, vsetky: [r] }); else { mam.vsetky.push(r); if (minulost ? r.od > mam.r.od : r.od < mam.r.od) mam.r = r; }
     }
   }
 
   const nastav = <K extends keyof typeof v>(k: K, x: (typeof v)[K]) => (e: Event) => { v[k] = x; if (k === 'tema') v.podtema = ''; uloz(); prekresli(e); };
-  const volba = <K extends keyof typeof v>(nazov: string, k: K, moznosti: [(typeof v)[K], string][]) =>
+  /** Možnosti a názvy sú v zozname nastavení. */
+  const zNastaveni = <K extends keyof typeof v>(k: K) => nastavenie(`temy.${k}`).moznosti!.map((m) => [m.hodnota, m.nazov] as [(typeof v)[K], string]);
+  const volba = <K extends keyof typeof v>(nazov: string, k: K, moznosti = zNastaveni(k)) =>
     h('div', { class: 'prepinac', role: 'group', 'aria-label': nazov }, moznosti.map(([x, n]) => h('button', { 'aria-pressed': String(v[k] === x), onclick: nastav(k, x) }, n)));
   const porad = (a: Titul, b: Titul) => v.zoradenie === 'hodnotenie' ? (b.r.hodnotenie ?? -1) - (a.r.hodnotenie ?? -1) || a.r.od - b.r.od : minulost ? b.r.od - a.r.od : a.r.od - b.r.od;
 
-  const polozka = ({ r, pocet }: Titul) => h('button', { class: `titul${jeVidene(r) ? ' videne' : ''}`, 'data-relacia': r.id, 'data-druh': r.druh, 'aria-label': popisPreCitacku(r) },
-    h('span', { class: 'co' }, h('b', {}, r.nazov), h('small', {}, [r.rok, r.hodnotenie !== undefined && cislo(r.hodnotenie)].filter(Boolean).join(' · '))),
-    h('span', { class: 'kde' }, znacka(r.druh), `${denSlovom(r.od)} ${hhmm(r.od)}, ${nazovStanice(r.stanica)}`, pocet > 1 && h('small', {}, ` a ešte ${pocet - 1}×`)));
-
   const plne = TEMY.filter((t) => skupiny.get(t.id)!.size > 0);
   const vybrana = plne.some((t) => t.id === v.tema) ? v.tema : '';
+  /** V jednej téme je miesta dosť, preto vidno všetky časy; v prehľade tém iba koľko ich je. */
+  const dalsie = (r: Relacia, vsetky: Relacia[]) => {
+    if (vsetky.length < 2 || !vybrana) return false;
+    const ine = vsetky.filter((x) => x !== r).sort((a, b) => (minulost ? b.od - a.od : a.od - b.od));
+    return h('small', { class: 'aj' }, `aj ${ine.slice(0, 5).map((x) => `${vDen(x.od)}\u00a0${hhmm(x.od)}\u00a0${nazovStanice(x.stanica)}`).join(', ')}${ine.length > 5 ? ` a ešte ${ine.length - 5}×` : ''}`);
+  };
+  const polozka = ({ r, vsetky }: Titul) => h('button', { class: `titul${jeVidene(r) ? ' videne' : ''}`, 'data-relacia': r.id, 'data-druh': r.druh, 'aria-label': popisPreCitacku(r) },
+    h('span', { class: 'co' }, h('b', {}, r.nazov), h('small', {}, [r.rok, r.hodnotenie !== undefined && cislo(r.hodnotenie)].filter(Boolean).join(' · '))),
+    h('span', { class: 'kde' }, znacka(r.druh), `${denSlovom(r.od)} ${hhmm(r.od)}, ${nazovStanice(r.stanica)}`, !vybrana && vsetky.length > 1 && h('small', {}, ` a ešte ${vsetky.length - 1}×`)), dalsie(r, vsetky));
+
   const casti = plne.filter((t) => !vybrana || t.id === vybrana).map((t) => {
     let z = [...skupiny.get(t.id)!.values()];
     const pod = vybrana ? PODTEMY[t.id]?.filter(([g]) => z.some((x) => x.r.zanre.includes(g))) : undefined;
@@ -52,7 +62,7 @@ export function temy(): HTMLElement {
     z.sort(porad);
     const vidno = vybrana ? z.slice(0, 200) : z.slice(0, NAHLAD);
     return h('section', { class: 'tema', 'aria-label': t.nazov },
-      h('h3', {}, t.nazov, h('small', {}, String(skupiny.get(t.id)!.size))),
+      h('h3', {}, ikona(IKONA_TEMY[t.id]), t.nazov, h('small', {}, String(skupiny.get(t.id)!.size))),
       !!pod?.length && volba('Druh dokumentu', 'podtema', [['', 'Všetky'], ...pod]),
       h('div', { class: 'tituly' }, vidno.map(polozka)),
       z.length > vidno.length && (vybrana ? h('p', { class: 'prazdne' }, `Zobrazených je prvých ${vidno.length} z ${z.length}. Spresni požiadavku.`)
@@ -61,14 +71,14 @@ export function temy(): HTMLElement {
 
   return h('section', { class: `temy${vybrana ? ' jedna' : ''}`, 'aria-label': 'Ponuka podľa tém' },
     h('div', { class: 'ovladanieTem' },
-      volba('Filmy alebo seriály', 'forma', [['', 'Všetko spolu'], ['film', 'Iba filmy'], ['serial', 'Iba seriály']]),
-      h('div', { class: 'volba' }, volba('Krajina výroby', 'produkcia', [['', 'Všetky krajiny'], ['SK', 'Slovenská'], ['CZ', 'Česká'], ['CS', 'Československá']]),
+      volba('Filmy alebo seriály', 'forma'),
+      h('div', { class: 'volba' }, volba('Krajina výroby', 'produkcia'),
         v.produkcia === 'CS' && h('select', { id: 'cs-do', 'aria-label': 'Do ktorého roku', onchange: (e: Event) => { v.csDo = Number((e.target as HTMLSelectElement).value); uloz(); prekresli(e); } },
-          [[1992, 'do roku 1992'], [1989, 'do roku 1989']].map(([x, n]) => h('option', { value: String(x), selected: v.csDo === x }, n)))),
+          zNastaveni('csDo').map(([x, n]) => h('option', { value: String(x), selected: v.csDo === x }, n)))),
       volba('Zoradenie', 'zoradenie', [['cas', minulost ? 'Od najnovších' : 'Podľa času'], ['hodnotenie', 'Podľa hodnotenia']])),
     plne.length > 1 && h('nav', { class: 'register', 'aria-label': 'Témy' }, h('button', { class: 'tl', 'aria-pressed': String(!vybrana), onclick: nastav('tema', '') }, 'Všetky témy'),
-      plne.map((t) => h('button', { class: 'tl', 'aria-pressed': String(vybrana === t.id), onclick: nastav('tema', t.id) }, t.nazov, h('small', {}, String(skupiny.get(t.id)!.size))))),
+      plne.map((t) => h('button', { class: 'tl', 'aria-pressed': String(vybrana === t.id), onclick: nastav('tema', t.id) }, ikona(IKONA_TEMY[t.id]), t.nazov, h('small', {}, String(skupiny.get(t.id)!.size))))),
     v.produkcia && bezKrajiny > 0 && h('p', { class: 'pozn' }, `Pri ${bezKrajiny.toLocaleString('sk-SK')} reláciách program krajinu neuvádza, preto tu nie sú.`),
-    casti.length ? h('div', { class: 'casti' }, casti) : h('p', { class: 'prazdne' }, archiv && p.dniData.size && ![...p.dniData.keys()].some((d) => d < 0)
+    casti.length ? h('div', { class: 'casti' }, casti) : prazdnyStav(archiv && p.dniData.size && ![...p.dniData.keys()].some((d) => d < 0)
       ? 'Archív sa začína plniť dnes. Každý deň v ňom pribudne jeden, najviac 31.' : 'Tomuto výberu nič nevyhovuje. Skús iné obdobie alebo krajinu.'));
 }

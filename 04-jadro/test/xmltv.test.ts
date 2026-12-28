@@ -164,9 +164,9 @@ test('stanice: prvý názov, len s reláciami, zoradené podľa priority', async
     <channel id="n"><icon src="x"/><display-name lang="cs">Nova HD</display-name><display-name>Iné</display-name></channel>
     <channel id="n"><display-name>Druhá</display-name></channel>${pr(1, 2, undefined, 'zdf.de')}${pr(1, 2, undefined, 'n')}${pr(1, 2, undefined, 'bez.pl')}`);
   assert.deepEqual(n.program.stanice, [
-    { id: 'n', nazov: 'Nova HD', krajina: 'CZ', poradie: 1 },
+    { id: 'n', nazov: 'Nova HD', krajina: 'CZ', poradie: 1, idStanice: 'cz.nova' },
     { id: 'bez.pl', nazov: 'bez.pl', krajina: 'PL', poradie: 2 },
-    { id: 'zdf.de', nazov: 'ZDF', krajina: 'DE', poradie: 3 },
+    { id: 'zdf.de', nazov: 'ZDF', krajina: 'DE', poradie: 3, idStanice: 'de.zdf' },
   ]);
   assert.deepEqual(n.program.relacie.map((r) => r.stanica), ['n', 'bez.pl', 'zdf.de']);
 });

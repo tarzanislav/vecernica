@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 // Skúšobné vzory pre iné programy a jazyky: vstup a presný očakávaný výsledok jadra.
 // Zápis: node --experimental-strip-types 09-nastroje/vektory.mjs
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CHODY, jeProdukcia, klucCasti, klucDna, klucTitulu, najdiTitul, naPolohu, odhadReklam, posunDni, rozober, sito, temyRelacie, vyhovuje, vytvorIndex, zlozJedalnicek, zlozVecer } from '../04-jadro/index.ts';
+import { CHODY, jeProdukcia, klucCasti, klucDna, klucTitulu, najblizsi, najdiTitul, najviacNaraz, naPolohu, odhadReklam, plagatyVecera, posunDni, pripravKatalog, rozober, rozpoznajStanicu, sito, temyRelacie, vahyDna, vyhovuje, vytvorIndex, zapisVyber, zlozJedalnicek, zlozVecer } from '../04-jadro/index.ts';
 import { najdiDruh, najdiZanre } from '../04-jadro/src/hladanie/slovnik.ts';
 import { najdiKrajiny, vyrobaZOpisu } from '../04-jadro/src/program/krajiny.ts';
 import { doplnZTextu } from '../04-jadro/src/program/temy.ts';
@@ -14,7 +15,7 @@ process.env.TZ = 'Europe/Bratislava';
 const MIN = 60_000, H = 60 * MIN;
 const polnoc = new Date(2026, 11, 26).getTime(), teraz = polnoc + 18 * H;
 const s = (t) => Math.round(t / 1000);
-const stanice = [['a', 'Javor', 'SK'], ['b', 'Vltava', 'CZ'], ['c', 'Kinosál', 'CZ']].map(([id, nazov, krajina]) => ({ id, nazov, krajina, poradie: 1 }));
+const stanice = [['a', 'Javor', 'SK'], ['b', 'Dolina', 'CZ'], ['c', 'Kinosál', 'CZ']].map(([id, nazov, krajina]) => ({ id, nazov, krajina, poradie: 1 }));
 const r = (id, stanica, od, dlzka, nazov, druh, viac = {}) => ({ id, stanica, od: polnoc + od * MIN, do: polnoc + (od + dlzka) * MIN, nazov, druh, zanre: [], ...viac });
 const relacie = [
   r('1', 'a', 1140, 30, 'Správy', 'spravy', { nazivo: true, titulky: true }),
@@ -26,7 +27,7 @@ const relacie = [
   r('7', 'a', 1440 + 1215, 100, 'Zimná cesta', 'film', { rok: 2016, zanre: ['dobrodruzny'], hodnotenie: 7.7 }),
 ];
 const kontext = { teraz, polnoc, videne: new Set([klucTitulu(relacie[2])]), chcem: new Set([klucTitulu(relacie[4])]), oblubeneStanice: new Set(['b']) };
-const vety = ['film', 'film nad 7', 'film po 20:00 nad 8', 'film o 20:15', 'čo ide o 20:30', 'bez hororu a krimi', 'film bez hororu', 'krimi alebo komédia', 'na Vltave', 'film okrem Javora', 'nevidené', 'chcem vidieť',
+const vety = ['film', 'film nad 7', 'film po 20:00 nad 8', 'film o 20:15', 'čo ide o 20:30', 'bez hororu a krimi', 'film bez hororu', 'krimi alebo komédia', 'na Doline', 'film okrem Javora', 'nevidené', 'chcem vidieť',
   'moje stanice', 'premiéra', 'bez titulkov', 'film do 22:30', 'film do 100 minút', 'film dlhší ako 2 hodiny', '90. roky', 'film starší ako 1990', 'zajtra film', 'v nedeľu film', 'večer sci-fi', 'Vymysleným', 'naživo', 'slovenský film', 'československá produkcia', 'iba seriály', 'včera film', ''];
 const tituly = [
   { druh: 'movie', cislo: 1, nazov: 'Oceľové nebo', povodny: 'Steel Sky', rok: 1999, tmdb: 900001, dlzka: 136 },
@@ -66,6 +67,45 @@ const presne = ({ stanice: st, relacie: rel, kontext: kx }) => ({
   kontext: { ...kx, teraz: s(kx.teraz), polnoc: s(kx.polnoc) }, stanice: st, relacie: rel.map(({ id, ...x }) => ({ ...x, od: s(x.od), do: s(x.do) })),
 });
 
+// Vymyslený katalóg a vymyslení dodávatelia A, B, C: rovnaké stanice, iné čísla, názvy a id.
+// Mená skutočných staníc sem nepatria, vzory si berú aj projekty, ktoré ich v repozitári mať nesmú.
+const novaStanica = (id, nazov, viac = {}) => { const k = id.slice(0, 2).toUpperCase(); return { id, nazov, ...(k === 'CS' ? {} : { krajina: k }), poradie: { PL: 2, HU: 2, AT: 3 }[k] ?? 1, plati: k === 'CS' ? ['SK', 'CZ'] : [...new Set([k, 'SK', 'CZ'])], ...viac }; };
+const SKUSOBNY_KATALOG = [
+  novaStanica('sk.javor', 'Javor', { aliasy: ['JVR 1', 'Javor Jeden'], dvb: ['8442.12.501'] }),
+  novaStanica('sk.javorplus', 'Javor Plus'), novaStanica('sk.javorsport', 'Javor Šport', { aliasyDoma: ['Šport'] }),
+  novaStanica('cz.lipka1', 'Lipka1', { dvb: ['8395.2.701'] }), novaStanica('cz.lipka2', 'Lipka2'), novaStanica('cz.lipka24', 'Lipka24', { aliasy: ['LPK 24'] }), novaStanica('cz.lipka1sever', 'Lipka1 Sever'),
+  novaStanica('cz.lipkadeti', 'Lipka :D', { aliasy: ['Lipka Deti', 'Lipka :D / Lipka Umenie'] }),
+  novaStanica('sk.breza', 'Breza SK'), novaStanica('cz.breza', 'Breza'), novaStanica('cz.brezavir', 'Breza VIR', { aliasyDoma: ['Vir'] }), novaStanica('hu.vir', 'Vir'),
+  novaStanica('cs.orol', 'Orol'), novaStanica('cs.orolgeografia', 'Orol Geografia'), novaStanica('cs.orolgeografiadivocina', 'Orol Geografia Divočina'), novaStanica('cs.orolkinematografia', 'Orol Kinematografia'),
+  novaStanica('cs.sovaplus', 'Sova+', { tvgId: ['owl-one'] }), novaStanica('at.kamzik2', 'Kamzík 2'),
+  { ...novaStanica('sk.lesna', 'Lesná', { dvb: ['8442.12.502'] }), plati: ['SK'] }, { ...novaStanica('cz.lesna', 'Lesná', { dvb: ['8395.2.702'] }), plati: ['CZ'] },
+  novaStanica('sk.horska', 'Horská', { zaniknuta: true }), novaStanica('sk.horskanova', 'Horská', { aliasy: ['Horská TV'] }), novaStanica('sk.jazerna', 'Jazerná', { zaniknuta: true }),
+];
+const DODAVATELIA = [
+  { dodavatel: 'A', popis: 'názvy s kvalitou a krajinou, tvg-id v tvare názov.krajina', stanice: [
+    ['101', 'SK: Javor HD', 'Javor.sk'], ['102', 'SK: Javor SD', 'Javor.sk'], ['103', 'SK| Javor FHD', 'JAVOR.sk'], ['104', 'SK| Javor +1', 'Javor.sk'], ['105', 'CZ: Lipka24 HD', 'Lipka24.cz'], ['106', 'CZ: Breza 4K', 'Breza.cz'], ['107', 'PL: Orol HD', 'Orol.pl'], ['108', '[SK] Breza (SK) UHD', 'Breza.sk']] },
+  { dodavatel: 'A', popis: 'ten istý dodávateľ po zmene: iné čísla, premenovaná, pridaná a odobratá stanica', stanice: [
+    ['7', 'JVR 1 HD', 'Javor.sk'], ['8', 'Lipka 24', 'Lipka24.cz'], ['9', 'Breza', 'Breza.cz'], ['10', 'Breza VIR HD', 'BrezaVir.cz']] },
+  { dodavatel: 'B', popis: 'tvg-id sú iba čísla, rozhoduje názov; bez krajiny nejasný názov označenie nedostane', stanice: [
+    ['1', 'Javor Jeden', '4411'], ['2', 'lipka1 hd', '4412'], ['3', 'Lipka Deti', '4413'], ['4', 'Šport', '4414'], ['5', 'SK Šport', '4415'], ['6', 'Vir', '4416'], ['7', 'CZ | Vir', '4417'], ['8', 'Morská', '4418'], ['9', '', '4419'], ['10', 'Lesná', '4420'], ['11', 'TV Javor', '4421'], ['12', 'Lipka :D / Lipka Umenie HD', '4422']] },
+  { dodavatel: 'B', popis: 'krajinu uvádza celý zoznam', krajina: 'CZ', stanice: [['1', 'Vir', '5501'], ['2', 'Breza', '5502'], ['3', 'Šport', '5503'], ['4', 'Lesná', '5504']] },
+  { dodavatel: 'C', popis: 'tvg-id je pri niektorých staniciach nesprávne, pri iných je názov neznámy', stanice: [
+    ['1', 'Javor Plus', 'Javor.sk'], ['2', 'Program 3', 'Lipka2.cz'], ['3', 'Breza', 'Breza.bg'], ['4', 'Breza', ''], ['5', 'Breza', 'Breza.sk'], ['6', 'Javor+1 HD', ''], ['7', 'Kamzík 2 +2h', 'Kamzik2.at'], ['8', 'Sova+', ''], ['9', 'SOVA+ HD', ''], ['10', 'Program 5', 'OWL-ONE'], ['11', 'Orol Kinematogr HD', ''], ['12', 'Orol Geogra', ''], ['13', 'Orol Kin', ''], ['14', 'Lipka1 Sever HD', 'Lipka1.cz']] },
+  { dodavatel: 'C', popis: 'anténa a zaniknuté stanice', stanice: [
+    ['1', 'Program 1', '', '8442.12.501'], ['2', 'Program 2', '', '1.1.1'], ['3', 'Lesná', '', '8395.2.702'], ['4', 'Lesná', '', '8442.12.502'], ['5', 'CZ: Lesná HD', '', '8442.12.502'], ['6', 'Horská', 'owl-one', '8442.12.501'], ['7', 'Horská HD'], ['8', 'Horská TV +1'], ['9', 'Jazerná'], ['10', 'Program 4', 'owl-one', '8442.12.501']] },
+];
+const parujem = (z, kde, krajina) => z.map(([nazov, tvgId, dvb]) => ({ nazov, ...(tvgId ? { tvgId } : {}), ...(dvb ? { dvb } : {}), ...(({ id, podla } = { id: null }) => ({ id, ...(podla ? { podla } : {}) }))(rozpoznajStanicu({ nazov, tvgId, dvb, krajina }, kde)) }));
+const stanicePreVyber = [{ id: '101', nazov: 'Javor', krajina: 'SK', poradie: 1, idStanice: 'sk.javor' }, { id: 'x9', nazov: 'Dolina', krajina: 'CZ', poradie: 1 }];
+const preVyber = [
+  r('v3', 'x9', 1260, 95, 'Smiech do tmy', 'film', { rok: 2021, povodny: 'Laughter', tmdb: 'movie/900005' }),
+  r('v1', '101', 1215, 60, 'Doktor Hrach', 'serial', { seria: 2, cast: 5, podnazov: 'Nový začiatok', imdb: 'tt9000001' }),
+  r('v2', 'x9', 1215, 45, 'Správy', 'spravy'), r('v1b', '101', 1215, 60, 'Doktor Hrach', 'serial'),
+];
+/** Obrazovka 1280 × 720: ponuka, dva riadky plagátov a úzky stĺpec vpravo. */
+const PRVKY = [[16, 14, 120, 44], [150, 14, 120, 44], [284, 14, 120, 44], [16, 300, 220, 200], [246, 300, 220, 200], [476, 300, 220, 200], [16, 520, 450, 60], [476, 520, 220, 60], [1100, 14, 160, 44], [1100, 560, 160, 44], [300, 80, 0, 0]].map(([x, y, sirka, vyska]) => ({ x, y, sirka, vyska }));
+const SMERY = ['vlavo', 'vpravo', 'hore', 'dole'];
+const vahyZapis = (rel, vyniknut) => vahyDna(rel, vyniknut, (x) => (kontext.chcem.has(klucTitulu(x)) ? 1 : kontext.videne.has(klucTitulu(x)) ? -1 : 0), polnoc + 20.5 * H);
+
 export const vektory = {
   'program.json': { poznamka: 'Časy sú sekundy od 1970 UTC, pásmo Európa/Bratislava.', teraz: s(teraz), polnoc: s(polnoc), kontext: { videne: [...kontext.videne], chcem: [...kontext.chcem], oblubeneStanice: [...kontext.oblubeneStanice] }, stanice, relacie: relacie.map((x) => ({ ...x, od: s(x.od), do: s(x.do) })) },
   'poziadavky.json': vety.map((veta) => { const v = rozober(veta, stanice, { teraz }); return { veta, stitky: v.stitky, filter: v.filter, vyhovuju: relacie.filter((x) => vyhovuje(x, v.filter, kontext)).map((x) => x.id) }; }),
@@ -100,6 +140,28 @@ export const vektory = {
     },
     jedalnicek: zlozJedalnicek(velky.relacie, { dni: [0, 1].map((d) => posunDni(velky.kontext.polnoc, d)), chody: CHODY.map((c) => c.id), teraz: velky.kontext.teraz }).map((d) => d.map((j) => ({ chod: j.chod, relacia: j.relacia ? poradie.get(j.relacia.id) : null, ine: j.ine.map((x) => poradie.get(x.id)) }))),
   },
+  'parovanie-stanic.json': {
+    poznamka: 'Vymyslený katalóg a vymyslení dodávatelia, pravidlá sú v 03-data/STANICE.md. id je trvalé označenie, null = neznáma alebo nejasná stanica. Číslo je iba dočasný odkaz dodávateľa a do porovnania nevstupuje.',
+    katalog: SKUSOBNY_KATALOG,
+    zoznamy: DODAVATELIA.map((d) => ({ ...d, stanice: parujem(d.stanice.map((x) => x.slice(1)), pripravKatalog(SKUSOBNY_KATALOG), d.krajina).map((x, i) => ({ cislo: d.stanice[i][0], ...x })) })),
+  },
+  'vyber.json': { poznamka: 'Označené relácie a presný súbor, ktorý z nich vznikne. Rovnaká stanica a začiatok sú vo výbere raz.', stanice: stanicePreVyber, relacie: preVyber.map((x) => ({ ...x, od: s(x.od), do: s(x.do) })), vystup: JSON.parse(zapisVyber(preVyber, stanicePreVyber)), najviacNaraz: najviacNaraz(preVyber.slice(0, 3)) },
+  'vahy.json': {
+    poznamka: 'Váha relácie v prehľade: 3 výrazná, 2 bežná, 1 tichá, 0 drobná. Počíta sa po dňoch stanice. Relácie sú z program.json, chcené a videné z jeho kontextu, hlavný čas je 20:30.',
+    ...Object.fromEntries(['filmy', 'spravy', 'sport', 'vsetko'].map((v) => [v, Object.fromEntries(stanice.map((st) => { const z = relacie.filter((x) => x.stanica === st.id && x.od < polnoc + 24 * H); return [st.id, vahyZapis(z, v)]; }))])),
+  },
+  'plagaty.json': {
+    poznamka: 'Čo večer stojí za pozornosť, z velky-program.json: poradové čísla relácií. Začiatok je 19:30, váha 3 pre filmy a seriály.',
+    vysledky: [0, 1].flatMap((den) => [3, 5, 8].map((najviac) => {
+      const z = posunDni(velky.kontext.polnoc, den) + 19.5 * H, v = new Map();
+      for (const st of velky.stanice) { const den2 = velky.relacie.filter((x) => x.stanica === st.id && x.od >= z - 14.5 * H && x.od < z + 9.5 * H); vahyDna(den2, 'filmy', () => 0, z + H).forEach((n, i) => v.set(den2[i].id, n)); }
+      return { zaciatok: s(z), najviac, vyber: plagatyVecera(velky.relacie, { stanice: velky.stanice.map((x) => x.id), zaciatok: z, teraz: velky.kontext.teraz, najviac, vaha: (x) => v.get(x.id) ?? 0, chcene: (x) => chcemVelke.has(klucTitulu(x)) }).map((x) => poradie.get(x.id)) };
+    })),
+  },
+  'pohyb.json': {
+    poznamka: 'Pohyb šípkami: z ktorého prvku na ktorý sa ide (poradové čísla od nuly, -1 = nikam). Prvok bez plochy sa preskočí.',
+    prvky: PRVKY, pohyb: Object.fromEntries(SMERY.map((smer) => [smer, PRVKY.map((z, i) => (z.sirka ? ((n) => (n < 0 ? -1 : n < i ? n : n + 1))(najblizsi(z, smer, PRVKY.filter((_, j) => j !== i))) : -1))])),
+  },
   'reklamy.json': relacie.map((x) => ({ id: x.id, odhad: odhadReklam(x) })),
   'casova-os.json': { ...os, od: s(os.od), do: s(os.do), stred: s(os.stred), polohy: [16, 18, 19.5, 20, 20.25, 22, 26, 29].map((h) => ({ cas: s(polnoc + h * H), poloha: Number(naPolohu(os, polnoc + h * H).toFixed(6)) })) },
 };
@@ -109,8 +171,29 @@ export const zapis = (meno, obsah) => (meno === 'velky-vysledky.json' ? `{\n${Ob
   : `${JSON.stringify(obsah, null, 1)}\n`);
 export const priecinok = resolve(dirname(fileURLToPath(import.meta.url)), '../03-data/vektory');
 
+export const odtlacokSuboru = (text) => createHash('sha256').update(text).digest('hex');
+const precitaj = (meno) => { try { return readFileSync(resolve(priecinok, meno), 'utf8'); } catch { return null; } };
+/** Pribudlo iba niečo nové a všetko staré platí? Poznámky sa neporovnávajú. */
+export const ibaDoplnene = (stare, nove) => (Array.isArray(stare) ? Array.isArray(nove) && stare.every((x) => nove.some((y) => ibaDoplnene(x, y)))
+  : stare && typeof stare === 'object' ? !!nove && typeof nove === 'object' && Object.entries(stare).every(([k, x]) => k === 'poznamka' || k in nove && ibaDoplnene(x, nove[k])) : stare === nove);
+/** Verzia vzorov: zmenený výsledok ju zvýši o jednu, nové príklady iba číslo doplnku. */
+export function novaVerzia(stary, zmenene, doplnene) {
+  if (zmenene.length) return { verzia: stary.verzia + 1, doplnok: 0 };
+  return { verzia: stary.verzia, doplnok: stary.doplnok + (doplnene.length ? 1 : 0) };
+}
+
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   mkdirSync(priecinok, { recursive: true });
-  for (const [meno, obsah] of Object.entries(vektory)) writeFileSync(resolve(priecinok, meno), zapis(meno, obsah));
-  console.log(`Zapísané: ${Object.keys(vektory).join(', ')}`);
+  const stary = JSON.parse(precitaj('zoznam.json') ?? '{"verzia":1,"doplnok":0,"subory":{}}');
+  const zmenene = [], doplnene = [], subory = {};
+  for (const meno of Object.keys(stary.subory)) if (!vektory[meno]) zmenene.push(meno);
+  for (const [meno, obsah] of Object.entries(vektory)) {
+    const text = zapis(meno, obsah), bolo = precitaj(meno);
+    if (bolo === null) doplnene.push(meno); else if (bolo !== text) (ibaDoplnene(JSON.parse(bolo), JSON.parse(text)) ? doplnene : zmenene).push(meno);
+    writeFileSync(resolve(priecinok, meno), text);
+    subory[meno] = odtlacokSuboru(text);
+  }
+  const v = novaVerzia(stary, zmenene, doplnene);
+  writeFileSync(resolve(priecinok, 'zoznam.json'), `${JSON.stringify({ format: 'skusobne-vzory', ...v, poznamka: 'Odtlačky súborov sú SHA-256. Pravidlo verzií je v 03-data/ROZHRANIE.md.', subory }, null, 1)}\n`);
+  console.log(`Verzia ${v.verzia}, doplnok ${v.doplnok}. Zmenené: ${zmenene.join(', ') || 'nič'}. Doplnené: ${doplnene.join(', ') || 'nič'}.`);
 }

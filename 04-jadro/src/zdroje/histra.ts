@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
  * Histra (histra.net): hľadanie titulu v katalógu a čítanie vlastných zoznamov.
- * Iba číta, do Histry sa nikdy nič nezapisuje. Token tu nie je: o sieť sa stará
- * ten, kto dodá `Siet` (miestny mostík 07-server/most.mjs).
+ * Jediné, čo vie v Histre zmeniť, je pridať titul do súkromného zoznamu
+ * `ZOZNAM_V_HISTRE`, keď si to divák vyžiada (`pridajDoHistry`). Iné zoznamy nemení
+ * a nič neodoberá. Token tu nie je:
+ * o sieť sa stará ten, kto dodá `Siet` (miestny mostík).
  */
 
 import type { Titul } from '../../../03-data/schema/program.ts';
@@ -91,7 +93,8 @@ const jeTenIsty = (a: Kandidat, b: Kandidat) =>
 /**
  * Presná zhoda názvu a roku ±1. Prednosť má zhoda pôvodného názvu, potom
  * bližší rok, potom titul, ktorý má Histra vo vlastnom katalógu. Ak ostanú dva
- * rovnako dobré rôzne tituly, vráti null: nesprávny odkaz je horší než žiadny.
+ * rovnako dobré rôzne tituly, vráti null: nesprávny odkaz je horší než žiadny. Keď program
+ * rok neuvádza, katalóg nerozhoduje, dva filmy rovnakého mena sú vtedy nerozoznateľné.
  */
 export function zhodaPodlaNazvu<K extends Kandidat>(kandidati: K[], d: Dotaz): K | null {
   const povodny = klucNazvu(d.povodny);
@@ -104,9 +107,9 @@ export function zhodaPodlaNazvu<K extends Kandidat>(kandidati: K[], d: Dotaz): K
     if (meno < 0) continue;
     const rozdiel = d.rok === undefined ? 0 : k.rok === undefined ? 9 : Math.abs(k.rok - d.rok);
     if (rozdiel > 1) continue;
-    vhodni.push({ k, body: meno * 4 + rozdiel * 2 + (k.cislo > 0 ? 0 : 1) });
+    vhodni.push({ k, body: meno * 4 + rozdiel * 2 + (d.rok === undefined || k.cislo > 0 ? 0 : 1) });
   }
-  vhodni.sort((a, b) => a.body - b.body);
+  vhodni.sort((a, b) => a.body - b.body || Number(b.k.cislo > 0) - Number(a.k.cislo > 0));
   const [prvy] = vhodni;
   if (!prvy || vhodni.some((v) => v.body === prvy.body && v.k !== prvy.k && !jeTenIsty(v.k, prvy.k))) return null;
   return prvy.k;
@@ -125,14 +128,15 @@ export async function pytaj(siet: Siet, sluzba: Sluzba, cesta: string): Promise<
   }
   const { stav, telo, cakajMs } = o;
   if (stav === 404 || stav === 204) return null;
-  if (stav === 401) throw new ChybaZdroja(`${kluc} chýba alebo nie je platný. Skontroluj ho v súbore sukromne/pristupy.json.`, stav);
+  if (stav === 401) throw new ChybaZdroja(`${kluc} chýba alebo nie je platný. Zadaj ho znova.`, stav);
   if (stav === 403) throw new ChybaZdroja(`${kluc} nemá na túto akciu oprávnenie.`, stav);
   if (o.strop) throw new ChybaZdroja(`${nazov}: dnešný strop požiadaviek je vyčerpaný, aby sme server nezaťažovali. Ďalšie pôjdu zajtra.`, stav, cakajMs);
   if (stav === 429) {
     const kedy = !cakajMs ? 'o niekoľko minút' : cakajMs < 90_000 ? `o ${Math.ceil(cakajMs / 1000)} s` : cakajMs < 5_400_000 ? `o ${Math.ceil(cakajMs / 60_000)} min` : `o ${Math.ceil(cakajMs / 3_600_000)} h`;
     throw new ChybaZdroja(`${nazov}: server potrebuje pokoj. Skús to ${kedy}.`, stav, cakajMs);
   }
-  if (stav >= 500) throw new ChybaZdroja(`${nazov}: služba má problém (${stav}). Skús to neskôr.`, stav, cakajMs);
+  // Náš mostík k vlastnej chybe pridáva vetu pre človeka.
+  if (stav >= 500) throw new ChybaZdroja((jeZaznam(telo) && vycisti(telo.chyba)) || `${nazov}: služba má problém (${stav}). Skús to neskôr.`, stav, cakajMs);
   if (stav < 200 || stav >= 300) throw new ChybaZdroja(`${nazov}: služba odpovedala chybou ${stav}.`, stav);
   if (!jeZaznam(telo) && !Array.isArray(telo)) throw new ChybaZdroja(`${nazov}: odpoveď sa nedá prečítať.`, stav);
   return telo;
@@ -157,7 +161,7 @@ function kandidatHistry(x: unknown, druh: Dotaz['druh']): Kandidat | null {
   };
 }
 
-export interface NajdenyVHistre { cislo: number; tmdb?: number; nazov: string }
+export interface NajdenyVHistre { cislo: number; tmdb?: number; nazov: string; rok?: number }
 
 /**
  * Nájde titul v katalógu Histry. `cislo` 0 znamená, že titul sa našiel, ale
@@ -167,7 +171,7 @@ export interface NajdenyVHistre { cislo: number; tmdb?: number; nazov: string }
 export async function najdiVHistre(siet: Siet, dotaz: Dotaz): Promise<NajdenyVHistre | null> {
   const kandidati: Kandidat[] = [];
   const von = (k: Kandidat): NajdenyVHistre =>
-    (k.tmdb ? { cislo: k.cislo, tmdb: k.tmdb, nazov: k.nazov } : { cislo: k.cislo, nazov: k.nazov });
+    ({ cislo: k.cislo, ...(k.tmdb ? { tmdb: k.tmdb } : {}), nazov: k.nazov, ...(k.rok ? { rok: k.rok } : {}) });
   const katalog = dotaz.druh === 'movie' ? 'movies' : 'shows';
   for (const nazov of nazvyNaHladanie(dotaz)) {
     const telo = await pytaj(siet, HISTRA, `/api/v1/catalog/${katalog}/search?q=${encodeURIComponent(nazov)}`);
@@ -185,6 +189,26 @@ export async function najdiVHistre(siet: Siet, dotaz: Dotaz): Promise<NajdenyVHi
   }
   const zhoda = zhodaPodlaNazvu(kandidati, dotaz);
   return zhoda ? von(zhoda) : null;
+}
+
+/**
+ * Zoznam, do ktorého program pridáva. Vytvorí ho mostík, keď ešte nie je. Štandardné
+ * Chcem vidieť ostáva nedotknuté, používajú ho aj iné programy.
+ */
+export const ZOZNAM_V_HISTRE = 'Z TV programu – chcem vidieť';
+
+/** Titul pre Histru: stačí číslo TMDB alebo vlastné číslo Histry. */
+export interface TitulPreHistru { druh: 'movie' | 'show'; tmdb?: number; histra?: number }
+
+/**
+ * Pridá titul do zoznamu v Histre. `nepozna`: Histra ho nemá. `verejny`: pridaný je,
+ * ale zoznam vidia aj iní. `neisty`: pridaný je, Histra však neuviedla, kto zoznam vidí.
+ */
+export async function pridajDoHistry(posli: (titul: TitulPreHistru) => Promise<OdpovedSiete>, titul: TitulPreHistru): Promise<'pridane' | 'verejny' | 'neisty' | 'nepozna'> {
+  if (!kladne(titul.tmdb) && !kladne(titul.histra)) return 'nepozna';
+  const telo = await pytaj(() => posli(titul), HISTRA, '');
+  if (telo === null) return 'nepozna';
+  return jeZaznam(telo) && telo.verejny === true ? 'verejny' : jeZaznam(telo) && telo.neisty === true ? 'neisty' : 'pridane';
 }
 
 // ---------- zoznamy ----------

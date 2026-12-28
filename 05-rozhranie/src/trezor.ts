@@ -2,7 +2,7 @@
 import type { Program } from '../../03-data/schema/program.ts';
 import type { NacitanyZoznam } from '../../04-jadro/index.ts';
 
-/** Vlastný program uložený iba v tomto prehliadači (IndexedDB), ak to divák nevypne. Každý minulý deň je zvláštny záznam. */
+/** Program uložený iba v tomto zariadení (IndexedDB), ak to divák nevypne. Každý minulý deň je zvláštny záznam a ostáva natrvalo. */
 interface Zaznam { nazov: string; program: Program }
 export interface UlozenyDen extends Program { den: string }
 export type Uloha = 'chcem' | 'videne' | 'udaje';
@@ -28,15 +28,30 @@ async function urob<T>(rezim: IDBTransactionMode, akcia: (s: IDBObjectStore) => 
     });
   } catch { return null; }
 }
+/** Deň archívu sa ukladá stlačený, zaberie asi štvrtinu. Starší prehliadač ho uloží tak, ako je. */
+interface Zabaleny { den: string; gz: ArrayBuffer }
+const cezPrud = (telo: BlobPart, prud: ReadableWritablePair<Uint8Array, BufferSource>) => new Response(new Blob([telo]).stream().pipeThrough(prud));
+async function zabal(d: UlozenyDen): Promise<UlozenyDen | Zabaleny> {
+  return typeof CompressionStream === 'undefined' ? d : { den: d.den, gz: await cezPrud(JSON.stringify(d), new CompressionStream('gzip')).arrayBuffer() };
+}
+async function rozbal(z: UlozenyDen | Zabaleny | null | undefined): Promise<UlozenyDen | null> {
+  if (!z || !('gz' in z)) return z ?? null;
+  try { return await cezPrud(z.gz, new DecompressionStream('gzip')).json() as UlozenyDen; } catch { return null; }
+}
+
 export const trezor = {
   uloz: (z: Zaznam) => urob('readwrite', (s) => s.put(z, 'moj')),
   nacitaj: () => urob<Zaznam>('readonly', (s) => s.get('moj')),
   /** Vymaže program aj archív; zoznamy z Histry nechá. */
   zmaz: async () => { await urob('readwrite', (s) => s.delete('moj')); await urob('readwrite', (s) => s.delete(IDBKeyRange.bound('den/', 'den/~'))); },
-  ulozDni: async (dni: UlozenyDen[]) => { for (const d of dni) await urob('readwrite', (s) => s.put(d, `den/${d.den}`)); },
-  nacitajDni: () => urob<UlozenyDen[]>('readonly', (s) => s.getAll(IDBKeyRange.bound('den/', 'den/~'))),
-  /** Zahodí dni staršie než daný dátum. */
-  precisti: (najstarsi: string) => urob('readwrite', (s) => s.delete(IDBKeyRange.bound('den/', `den/${najstarsi}`, false, true))),
+  ulozDni: async (dni: UlozenyDen[]) => { for (const d of dni) { const z = await zabal(d); await urob('readwrite', (s) => s.put(z, `den/${d.den}`)); } },
+  /** Dni od daného dátumu. Staršie ostávajú v archíve a otvárajú sa po jednom. */
+  nacitajDni: async (od: string) => {
+    const v = await urob<(UlozenyDen | Zabaleny)[]>('readonly', (s) => s.getAll(IDBKeyRange.bound(`den/${od}`, 'den/~')));
+    return (await Promise.all((v ?? []).map(rozbal))).filter((d): d is UlozenyDen => d !== null);
+  },
+  nacitajDen: async (den: string) => rozbal(await urob<UlozenyDen | Zabaleny>('readonly', (s) => s.get(`den/${den}`))),
+  zoznamDni: async () => ((await urob<IDBValidKey[]>('readonly', (s) => s.getAllKeys(IDBKeyRange.bound('den/', 'den/~')))) ?? []).map((k) => String(k).slice(4)),
   ulozZoznamy: (z: ZoznamyDivaka) => urob('readwrite', (s) => s.put(z, 'zoznamy')),
   nacitajZoznamy: () => urob<ZoznamyDivaka>('readonly', (s) => s.get('zoznamy')),
   zmazZoznamy: () => urob('readwrite', (s) => s.delete('zoznamy')),

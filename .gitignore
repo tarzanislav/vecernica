@@ -22,6 +22,7 @@ node_modules/
 dist/
 build/
 target/
+06-aplikacie/pocitac/okno/gen/
 *.log
 10-vydania/*
 !10-vydania/README.md

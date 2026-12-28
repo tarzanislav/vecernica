@@ -13,6 +13,8 @@ export interface Stanica {
   nazov: string;
   krajina?: string;
   poradie: Poradie;
+  /** trvalé označenie z katalógu `stanice.json`; chýba, keď stanicu nepoznáme */
+  idStanice?: string;
   /** Vymyslená stanica z ukážky. */
   ukazka?: boolean;
 }
@@ -46,6 +48,8 @@ export interface Relacia {
   tmdb?: string;
   /** napríklad tt0133093 */
   imdb?: string;
+  /** stránka relácie u samotnej stanice */
+  odkaz?: string;
 }
 
 export interface Program {

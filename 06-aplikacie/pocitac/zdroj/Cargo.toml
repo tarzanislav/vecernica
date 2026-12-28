@@ -1,0 +1,25 @@
+[package]
+name = "vecernica-zdroj"
+description = "Večernica: domáci zdroj – mostík k databázam titulov, šetrnosť k serverom a podpísané aktualizácie"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { workspace = true, features = [
+  "Win32_Foundation",
+  "Win32_Networking_WinHttp",
+  "Win32_Security_Cryptography",
+  "Win32_System_Time",
+] }
+
+[lints]
+workspace = true

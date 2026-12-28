@@ -1,0 +1,4 @@
+# Rovnaké konce riadkov na každom počítači, inak by na Windows neplatili podpísané vzorky.
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf

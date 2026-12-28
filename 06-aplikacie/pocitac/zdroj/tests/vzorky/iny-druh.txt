@@ -1,0 +1,16 @@
+podpis 7e87dd76e752b3c5e36cf8ae1e198911209157cf52938e5da0973af95bee3ecf 33639a58638893ff2746d1207ce5ab3a0dd1667f7bc2e26b0a4fe38981ae35491826601046f7948d28bb929805361c122e6c68a8c0ecad7c6656a22c37736a05
+
+{
+ "format": 1,
+ "druh": "iny-druh",
+ "vydane": "2026-12-26",
+ "verzia": "0.6.0",
+ "subory": [
+  {
+   "nazov": "Vecernica-0.6.0-windows-x64.exe",
+   "zariadenie": "windows-x64",
+   "velkost": 29,
+   "sha256": "b773c1c89bb549f84f46ffe57590642ae15fe8765461c23d1c0d0e818d130067"
+  }
+ ]
+}

@@ -13,7 +13,7 @@
 - Tvar: krajina, bodka, malé písmená a číslice bez medzier. Znamienko + sa píše `plus`.
 - Medzinárodná stanica so spoločnou verziou pre Česko a Slovensko má predponu `cs`.
 - Označenie sa nikdy nemení, nemaže ani nepoužije pre inú stanicu. Preto sa z neho nič nečíta a neskladá sa z názvu, iba sa hľadá v katalógu.
-- HD, SD a 4K je tá istá stanica. Regionálna mutácia je samostatný záznam.
+- HD, SD a 4K je tá istá stanica. Regionálna mutácia je samostatný záznam s vlastným označením bez ďalšej bodky.
 - Časový posun v katalógu nie je. Tvorí sa z neho pevným pravidlom: `sk.joj.plus1` je `sk.joj` o hodinu neskôr.
 - Premenovaná stanica si označenie nechá, starý názov ostane medzi ďalšími názvami.
 - Zaniknutá stanica v katalógu ostane s príznakom `"zaniknuta": true`. Jej názov môže prevziať nová stanica, označenie nie.

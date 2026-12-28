@@ -17,9 +17,9 @@ const KRAJINY: [kod: string, nazov: string, vzor: RegExp][] = [
   ['GB', 'Veľká Británia', /^(gb|gbr|uk|vb|velka britani[ae]|united kingdom|great britain|england|anglia|anglie|wielka brytania|grossbritannien|britsk\w*)$/],
   ['DE', 'Nemecko', /^(de|deu|ger|srn|nsr|nemeck\w*|germany|deutschland|niemcy|west germany)$/],
   ['DD', 'NDR', /^(dd|ndr|ddr|east germany)$/],
-  ['FR', 'Francúzsko', /^(fr|fra|francuzsk\w*|franci?e|francousk\w*|france|frankreich|francja)$/],
+  ['FR', 'Francúzsko', /^(fr|fra|francuzsk\w*|franci?e|francouz?sk\w*|france|frankreich|francja)$/],
   ['IT', 'Taliansko', /^(it|ita|taliansk\w*|itali[ea]|italsk\w*|italy|italien|wlochy)$/],
-  ['AT', 'Rakúsko', /^(at|aut|rakusk\w*|austria|osterreich)$/],
+  ['AT', 'Rakúsko', /^(at|aut|rakou?sk\w*|austria|osterreich)$/],
   ['ES', 'Španielsko', /^(es|esp|spanielsk\w*|spanelsk\w*|spain|spanien|hiszpania)$/],
   ['SU', 'ZSSR', /^(su|zssr|sssr|ussr|soviet union|sovietsk\w*|sovetsk\w*)$/],
   ['RU', 'Rusko', /^(ru|rus|rusk[oaye]\w*|russia)$/],
@@ -29,6 +29,10 @@ const KRAJINY: [kod: string, nazov: string, vzor: RegExp][] = [
   ['FI', 'Fínsko', /^(fi|fin|finsk\w*|finland)$/], ['BE', 'Belgicko', /^(be|bel|belgick\w*|belgi[ea]|belgium)$/], ['NL', 'Holandsko', /^(nl|nld|holandsk\w*|nizozemsk\w*|netherlands)$/],
   ['CH', 'Švajčiarsko', /^(ch|che|svajciarsk\w*|svycarsk\w*|switzerland)$/], ['IE', 'Írsko', /^(ie|irl|irsk\w*|ireland)$/], ['UA', 'Ukrajina', /^(ua|ukr|ukrajin\w*|ukraine)$/],
   ['YU', 'Juhoslávia', /^(yu|yug|juhoslav\w*|jugoslav\w*|yugoslavia)$/], ['IN', 'India', /^(ind|indi[ae]|indick\w*)$/], ['CN', 'Čína', /^(cn|chn|cin[ae]|cinsk\w*|china)$/],
+  ['GR', 'Grécko', /^(gr|grc|greck\w*|reck[oay]\w*|greece)$/], ['RO', 'Rumunsko', /^(ro|rou|rumunsk\w*|romania)$/], ['BG', 'Bulharsko', /^(bg|bgr|bulharsk\w*|bulgaria)$/],
+  ['PT', 'Portugalsko', /^(pt|prt|portugalsk\w*|portugal)$/], ['IS', 'Island', /^(isl|island\w*|iceland)$/], ['LV', 'Lotyšsko', /^(lv|lva|lotyssk\w*|latvia)$/], ['LT', 'Litva', /^(lt|ltu|litv[ay]|litovsk\w*|lithuania)$/], ['EE', 'Estónsko', /^(ee|est|estonsk\w*|estonia)$/],
+  ['HK', 'Hongkong', /^(hk|hkg|hong ?kong\w*)$/], ['IR', 'Irán', /^(irn|iran\w*)$/], ['IL', 'Izrael', /^(isr|izrael\w*|israel)$/], ['EG', 'Egypt', /^(egy|egypt\w*)$/], ['TR', 'Turecko', /^(tr|tur|tureck\w*|turkey)$/],
+  ['BR', 'Brazília', /^(br|bra|brazil\w*)$/], ['MX', 'Mexiko', /^(mx|mex|mexi[ck]\w*)$/], ['AR', 'Argentína', /^(ar|arg|argentin\w*)$/], ['CL', 'Čile', /^(chl|chile|cile|cilsk\w*)$/], ['NZ', 'Nový Zéland', /^(nz|nzl|nov[oy](?:zelandsk\w*| zeland)|new zealand)$/], ['ZA', 'Južná Afrika', /^(za|zaf|juzna afrika|jizni afrika|jihoafrick\w*|juhoafrick\w*|south africa)$/],
 ];
 
 export const nazovKrajiny = (kod: string): string => KRAJINY.find(([k]) => k === kod)?.[1] ?? kod;

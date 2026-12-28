@@ -1,0 +1,115 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Vizáže: nad farebnými tokenmi majú vlastné písmo, rámy, obraz a ikony.
+ * rukopis: iluminované spisy z kláštorov, v noci atramentovo modrá so zlatom
+ * renesancia: pastelové fresky a medailóny, v noci súmrak nad mestom */
+/* Staršie prehliadače zle merajú písmo s premenlivou hrúbkou a písmená by sa zlievali, preto dostanú písmo zariadenia. */
+@supports (inset: 0) {
+  @font-face { font-family: 'Gotika'; font-weight: 100 900; font-display: swap; src: url(FONT_GOTIKA_LATIN) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F, U+2212; }
+  @font-face { font-family: 'Gotika'; font-weight: 100 900; font-display: swap; src: url(FONT_GOTIKA_EXT) format('woff2'); unicode-range: U+0100-02BA, U+1E00-1E9F, U+1EF2-1EFF; }
+  @font-face { font-family: 'Kapitalky'; font-weight: 400 900; font-display: swap; src: url(FONT_KAPITALKY_LATIN) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F, U+2212; }
+  @font-face { font-family: 'Kapitalky'; font-weight: 400 900; font-display: swap; src: url(FONT_KAPITALKY_EXT) format('woff2'); unicode-range: U+0100-02BA, U+1E00-1E9F, U+1EF2-1EFF; }
+  @font-face { font-family: 'Garamond Vizaz'; font-weight: 400 800; font-display: swap; size-adjust: 110%; src: url(FONT_GARAMOND_LATIN) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F, U+2212; }
+  @font-face { font-family: 'Garamond Vizaz'; font-weight: 400 800; font-display: swap; size-adjust: 110%; src: url(FONT_GARAMOND_EXT) format('woff2'); unicode-range: U+0100-02BA, U+1E00-1E9F, U+1EF2-1EFF; }
+}
+
+/* ---------- spoločné ---------- */
+/* Dobové písmo je iba na nadpisoch od 20 bodov. Všetko, čo sa číta, je písmom programu: tenké ťahy starých písem sa v malej veľkosti
+ * na obrazovke rozplynú a oko sa unaví. Pod textom je vždy hladká plocha, nikdy nie štruktúra. */
+[data-tema='rukopis'] .farebna, [data-tema='renesancia'] .farebna { width: 27px; height: 27px; vertical-align: -.5em; }
+[data-tema='rukopis'] #pohlady .farebna, [data-tema='renesancia'] #pohlady .farebna, [data-tema='rukopis'] .nastroje .farebna, [data-tema='renesancia'] .nastroje .farebna { width: 32px; height: 32px; margin-right: 7px; }
+[data-tema='rukopis'] .pole > .farebna, [data-tema='renesancia'] .pole > .farebna { width: 46px; height: 46px; opacity: 1; }
+[data-tema='rukopis'] .fakt > .farebna, [data-tema='renesancia'] .fakt > .farebna, [data-tema='rukopis'] .tema h3 .farebna, [data-tema='renesancia'] .tema h3 .farebna { width: 36px; height: 36px; }
+[data-tema='rukopis'] .druhRelacie .farebna, [data-tema='renesancia'] .druhRelacie .farebna { width: 34px; height: 34px; }
+[data-tema='rukopis'] .dlazdica, [data-tema='renesancia'] .dlazdica { border: 16px solid transparent; border-radius: 0; padding: 6px 8px 4px; background: none; }
+[data-tema='rukopis'] .vrchDomu, [data-tema='renesancia'] .vrchDomu, [data-tema='rukopis'] .obraz, [data-tema='renesancia'] .obraz { background-size: cover; background-position: 100% 72%; }
+[data-tema='rukopis'] .vrchDomu::before, [data-tema='renesancia'] .vrchDomu::before { display: none; }
+
+/* ---------- kláštorný rukopis ---------- */
+[data-tema='rukopis'] h2, [data-tema='rukopis'] .dlazdica h3, [data-tema='rukopis'] .usek h3, [data-tema='rukopis'] .tema h3, [data-tema='rukopis'] .uvod h3, [data-tema='rukopis'] .inde h3, [data-tema='rukopis'] .znak, [data-tema='rukopis'] #poziadavka, [data-tema='rukopis'] .plagat b, [data-tema='rukopis'] .plagat.dlhy b, [data-tema='rukopis'] .velkeCisla b { font-family: 'Gotika', Georgia, serif; letter-spacing: .005em; }
+[data-tema='rukopis'] h2 { font-size: 36px; font-weight: 650; } [data-tema='rukopis'] h3 { font-weight: 650; } [data-tema='rukopis'] .znak { font-size: 27px; }
+[data-tema='rukopis'] #pohlady button, [data-tema='rukopis'] .nastroje button { padding-inline: 8px 11px; font-weight: 600; }
+[data-tema='rukopis'] .pas { border-bottom: 9px solid transparent; border-image: url(VIZAZ_RUKOPIS_RAM) 0 0 32 0 / 0 0 13px 0 round; padding-bottom: 14px; background: var(--pas); }
+[data-tema='rukopis'] #pohlady button[aria-current=page] { background: #f3e3c0; color: #2b1708; box-shadow: inset 0 0 0 2px #c08a22; border-radius: 4px; }
+/* rubrika: prvé písmeno nadpisu je červené ako v rukopisoch */
+[data-tema='rukopis'] .dlazdica h3::first-letter, [data-tema='rukopis'] .inde h3::first-letter, [data-tema='rukopis'] dialog > h2::first-letter, [data-tema='rukopis'] .uvod h3 span:first-of-type::first-letter { color: var(--akcentText); font-size: 1.35em; }
+[data-tema='rukopis'] #okno-pocasie > h2::first-letter { color: #f8dd86; }
+[data-tema='rukopis'] .dlazdica h3 { font-size: 25px; }
+[data-tema='rukopis'] .dlazdica { border-image: url(VIZAZ_RUKOPIS_LINKA) 32 / 26px round; border-width: 22px; }
+[data-tema='rukopis'] .vrchDomu, [data-tema='rukopis'] .obraz { background-color: #062a70; background-image: url(VIZAZ_RUKOPIS_SCENA); --vrch: #062a70; }
+[data-tema='rukopis'] .vrchDomu { border: 16px solid; border-image: url(VIZAZ_RUKOPIS_RAM) 32 / 16px round; border-radius: 0; padding: 20px 24px; background-clip: padding-box; background-origin: padding-box; }
+[data-tema='rukopis'] .dnes .hodiny { font-family: 'Gotika', serif; font-weight: 600; letter-spacing: 0; color: #f8dd86; }
+[data-tema='rukopis'] .dnes h2::first-letter { float: left; font-size: 1.7em; line-height: 1; color: #f8dd86; background: #b52a1c; padding: 1px 10px 3px; margin: 1px 9px 0 0; text-transform: uppercase; border: 3px solid #dda52b; } [data-tema='rukopis'] .dnes { background: #062a70; padding: 0 14px 8px 0; } [data-tema='rukopis'] .dnes h2 { padding-top: 6px; line-height: 1.15; } [data-tema='rukopis'] .dnes p { clear: both; } [data-tema='rukopis'] .dnes h2 + p { padding-top: 8px; }
+[data-tema='rukopis'] .pocasie { border: 2px solid #dda52b; border-radius: 4px; background: linear-gradient(160deg, #1b3f96, #08184b); box-shadow: 0 0 0 1px #2b1708, inset 0 0 0 1px #2b1708; } [data-tema='rukopis'] .terazVonku > b { font-family: 'Gotika', serif; font-weight: 550; letter-spacing: 0; }
+[data-tema='rukopis'] .plagat { border-radius: 3px; border: 8px solid; border-image: url(VIZAZ_RUKOPIS_RAM) 32 / 9px round; padding: 8px 11px 9px; } [data-tema='rukopis'] .kreslene .plagat { padding-top: 98px; } [data-tema='rukopis'] .plagat > .kr { right: 4px; top: 4px; }
+/* pozadie plagátu je sýty pigment ako v maľovaných miniatúrach, kresba v ňom perlová a zlatá */
+@supports (color: oklch(0% 0 0)) { [data-tema='rukopis'] .plagat { background: oklch(39% .115 var(--o)); color: #fcf3dd; --k1: #fcf3dd; --k2: #dda52b; --k3: oklch(27% .08 var(--o)); } }
+[data-tema='rukopis'] .plagat b { font-size: 26px; font-weight: 650; } [data-tema='rukopis'] .plagat.kratky b { font-size: 33px; } [data-tema='rukopis'] .plagat.dlhy b { font-size: 22px; line-height: 1.05; }
+[data-tema='rukopis'] .blok { border-radius: 2px; }
+[data-tema='rukopis'] .tl, [data-tema='rukopis'] .prepinac button, [data-tema='rukopis'] .stitok, [data-tema='rukopis'] .navrh, [data-tema='rukopis'] .nastroje button, [data-tema='rukopis'] input, [data-tema='rukopis'] select { border-radius: 4px; }
+[data-tema='rukopis'] .tl.hlavne { box-shadow: inset 0 0 0 2px rgba(248, 221, 134, .7); }
+[data-tema='rukopis'] dialog { border-radius: 4px; border: 13px solid; border-image: url(VIZAZ_RUKOPIS_RAM) 32 / 13px round; }
+
+/* ---------- talianska renesancia ---------- */
+[data-tema='renesancia'] h2, [data-tema='renesancia'] .dlazdica h3, [data-tema='renesancia'] .usek h3, [data-tema='renesancia'] .tema h3, [data-tema='renesancia'] .uvod h3, [data-tema='renesancia'] .inde h3, [data-tema='renesancia'] .znak, [data-tema='renesancia'] .velkeCisla b { font-family: 'Kapitalky', Georgia, serif; letter-spacing: .015em; font-weight: 700; }
+[data-tema='renesancia'] #poziadavka { font-family: 'Garamond Vizaz', Georgia, serif; } [data-tema='renesancia'] #poziadavka::placeholder { font-weight: 550; }
+[data-tema='renesancia'] h2 { font-size: 30px; } [data-tema='renesancia'] .dlazdica h3 { font-size: 20px; }
+[data-tema='renesancia'] #pohlady button, [data-tema='renesancia'] .nastroje button { font-weight: 600; padding-inline: 8px 12px; border-radius: 99px; }
+[data-tema='renesancia'] .pas { border-bottom: 3px double #b98d4a; }
+[data-tema='renesancia'] .plagat b, [data-tema='renesancia'] .plagat.dlhy b { font-family: 'Garamond Vizaz', Georgia, serif; letter-spacing: -.005em; }
+[data-tema='renesancia'] .dlazdica { border-image: url(VIZAZ_RENESANCIA_LINKA) 32 / 26px stretch; border-width: 22px; }
+[data-tema='renesancia'] .vrchDomu, [data-tema='renesancia'] .obraz { background-color: #a9c9dd; background-image: url(VIZAZ_RENESANCIA_SCENA); color: #211938; --vrch: #a9c9dd; }
+[data-tema='renesancia'] .vrchDomu { border-radius: 10px; border: 3px solid #fbf3e4; box-shadow: 0 0 0 1.5px #b98d4a; } [data-tema='renesancia'] .vrchDomu .dnes p { font-weight: 600; }
+[data-tema='renesancia'] .dnes .hodiny { font-family: 'Kapitalky', serif; font-weight: 550; letter-spacing: -.01em; } [data-tema='renesancia'] .dnes h2 { font-size: clamp(22px, 2.1vw, 31px); }
+[data-tema='renesancia'] .pocasie { color: #fffaf0; border: 2px solid #f3e2c4; border-radius: 16px; background: linear-gradient(160deg, #1b3f96, #08184b); box-shadow: 0 0 0 1px #8b6f3f; } [data-tema='renesancia'] .terazVonku > b { font-family: 'Kapitalky', serif; font-weight: 500; }
+/* plagát ako oltárny obraz s oblúkom */
+[data-tema='renesancia'] .kreslene .plagat { border-radius: 50% 50% 8px 8px / 86px 86px 8px 8px; padding: 122px 14px 13px; text-align: center; box-shadow: inset 0 0 0 5px var(--vyssie), inset 0 0 0 6.5px #c9a45f, 0 0 0 1.5px #c9a45f; } [data-tema='renesancia'] .kreslene .plagat > .kr { right: 50%; margin-right: -52px; top: 17px; width: 104px; height: 104px; }
+[data-tema='renesancia'] .plagat b { font-size: 24px; font-weight: 700; justify-self: center; } [data-tema='renesancia'] .plagat.kratky b { font-size: 28px; } [data-tema='renesancia'] .plagat.dlhy b { font-size: 20px; line-height: 1.08; } [data-tema='renesancia'] .kreslene .plagat.oznacene::after { left: 12px; top: 96px; }
+[data-tema='renesancia'] .blok { border-radius: 8px; }
+[data-tema='renesancia'] .tl, [data-tema='renesancia'] .prepinac button { border-radius: 99px; } [data-tema='renesancia'] dialog { box-shadow: 0 0 0 4px var(--vyssie), 0 0 0 5.5px #b98d4a, 0 24px 60px var(--tien); }
+
+/* Stĺpce: cez deň sú biele, v noci leží program na tlmenej slabomodrej a stránka okolo ostáva tmavá. Farby písma a čiar si preto určujú samy. */
+[data-tema='rukopis'] .bunka, [data-tema='renesancia'] .bunka { --den: 1; --stlpec: var(--stlpecNoc, #ffffff); --stlpecTeraz: var(--terazNoc, #ffffff); --text: #0d1730; --text2: #303c58; --ciara: #a9bbdc; --akcent: #1b3e86; --jemna: rgba(13, 23, 48, .17); --jemnejsia: rgba(13, 23, 48, .07); background: var(--stlpec); color: var(--text); }
+[data-tema='rukopis'] .bunka.teraz, [data-tema='renesancia'] .bunka.teraz { background: var(--stlpecTeraz); } [data-tema='rukopis'] .bunka .v3, [data-tema='renesancia'] .bunka .v3 { --akcent: currentColor; }
+[data-tema='rukopis'][data-svetlo='noc'] { --stlpecNoc: #dde6f6; --terazNoc: #c5d3eb; } @media (prefers-color-scheme: dark) { [data-tema='rukopis']:not([data-svetlo='den']) { --stlpecNoc: #dde6f6; --terazNoc: #c5d3eb; } }
+
+/* noc: súmrak nad mestom */
+[data-tema='renesancia'][data-svetlo='noc'] .dlazdica { border-image-source: url(VIZAZ_RENESANCIA_LINKA_NOC); } [data-tema='renesancia'][data-svetlo='noc'] .vrchDomu, [data-tema='renesancia'][data-svetlo='noc'] .obraz { background-color: #262a55; background-image: url(VIZAZ_RENESANCIA_SCENA_NOC); color: #fff6ec; --vrch: #262a55; } [data-tema='renesancia'][data-svetlo='noc'] { --stlpecNoc: #dde6f6; --terazNoc: #c5d3eb; --obrys: 1px 0 #03050d, -1px 0 #03050d, 0 1px #03050d, 0 -1px #03050d, .7px .7px #03050d, -.7px .7px #03050d, .7px -.7px #03050d, -.7px -.7px #03050d; --obrysVelky: 1.6px 0 #03050d, -1.6px 0 #03050d, 0 1.6px #03050d, 0 -1.6px #03050d, 1.1px 1.1px #03050d, -1.1px 1.1px #03050d, 1.1px -1.1px #03050d, -1.1px -1.1px #03050d; }
+@media (prefers-color-scheme: dark) {
+  [data-tema='renesancia']:not([data-svetlo='den']) .dlazdica { border-image-source: url(VIZAZ_RENESANCIA_LINKA_NOC); } [data-tema='renesancia']:not([data-svetlo='den']) .vrchDomu, [data-tema='renesancia']:not([data-svetlo='den']) .obraz { background-color: #262a55; background-image: url(VIZAZ_RENESANCIA_SCENA_NOC); color: #fff6ec; --vrch: #262a55; } [data-tema='renesancia']:not([data-svetlo='den']) { --stlpecNoc: #dde6f6; --terazNoc: #c5d3eb; --obrys: 1px 0 #03050d, -1px 0 #03050d, 0 1px #03050d, 0 -1px #03050d, .7px .7px #03050d, -.7px .7px #03050d, .7px -.7px #03050d, -.7px -.7px #03050d; --obrysVelky: 1.6px 0 #03050d, -1.6px 0 #03050d, 0 1.6px #03050d, 0 -1.6px #03050d, 1.1px 1.1px #03050d, -1.1px 1.1px #03050d, 1.1px -1.1px #03050d, -1.1px -1.1px #03050d; }
+}
+
+/* veľké biele písmo a text priamo na obraze má v noci tenkú čiernu linku; drobnému by zalepila písmená */
+[data-tema='renesancia'] .dnes { text-shadow: var(--obrys, none); } [data-tema='renesancia'] .dnes .hodiny, [data-tema='renesancia'] .terazVonku > b, [data-tema='renesancia'] .plagat b { text-shadow: var(--obrysVelky, none); } [data-tema='renesancia'] .plagat b { padding-bottom: .2em; }
+
+/* Televízor a menšie obrazovky: ponuka ostane v jednom riadku. */
+[data-tv][data-tema='rukopis'] #pohlady button, [data-tv][data-tema='rukopis'] .nastroje button, [data-tv][data-tema='renesancia'] #pohlady button, [data-tv][data-tema='renesancia'] .nastroje button { font: 600 15px/1.2 'Vecernica Uzka', 'Segoe UI', sans-serif; padding-inline: 3px 5px; } [data-tv][data-tema='rukopis'] .vrch .farebna, [data-tv][data-tema='renesancia'] .vrch .farebna { width: 25px; height: 25px; margin-right: 4px; } [data-tv][data-tema='rukopis'] .znak, [data-tv][data-tema='renesancia'] .znak { font-size: 19px; } [data-tv][data-tema='rukopis'] .vrch, [data-tv][data-tema='renesancia'] .vrch { column-gap: 8px; }
+[data-tv][data-tema='rukopis'] .vrchDomu { padding: 8px 14px; column-gap: 14px; } [data-tv][data-tema='renesancia'] .vrchDomu { padding: 26px 28px; }
+@media (min-width: 761px) and (max-width: 1400px) { [data-tema='rukopis']:not([data-tv]) #pohlady button, [data-tema='rukopis']:not([data-tv]) .nastroje button, [data-tema='renesancia']:not([data-tv]) #pohlady button, [data-tema='renesancia']:not([data-tv]) .nastroje button { font-size: 15px; padding-inline: 4px 7px; } [data-tema='rukopis']:not([data-tv]) .vrch .farebna, [data-tema='renesancia']:not([data-tv]) .vrch .farebna { width: 28px; height: 28px; margin-right: 5px; } [data-tema='rukopis']:not([data-tv]) .znak, [data-tema='renesancia']:not([data-tv]) .znak { font-size: 21px; } [data-tema='rukopis']:not([data-tv]) .vrch, [data-tema='renesancia']:not([data-tv]) .vrch { column-gap: 9px; } }
+
+@media (max-width: 760px) {
+  [data-tema='rukopis'] .vrchDomu, [data-tema='renesancia'] .vrchDomu { background-size: auto 300px; background-position: 100% 100%; background-repeat: no-repeat; padding: 14px 12px 300px; }
+  [data-tema='rukopis'] #pohlady button, [data-tema='renesancia'] #pohlady button { font-size: 14px; padding-inline: 0; } [data-tema='rukopis'] #pohlady .farebna, [data-tema='renesancia'] #pohlady .farebna { display: block; margin: 0 auto 2px; } [data-tema='rukopis'] .znak, [data-tema='renesancia'] .znak { font-size: 20px; } [data-tema='rukopis'] .nastroje button, [data-tema='renesancia'] .nastroje button { font-size: 15px; padding-inline: 3px; } [data-tema='renesancia'] .znak { font-size: 17px; } [data-tema='rukopis'] .vrchDomu .dnes { padding-right: 0; } [data-tema='rukopis'] .dnes h2 { font-size: 25px; } [data-tema='rukopis'] .pocasie, [data-tema='renesancia'] .pocasie { padding-inline: 10px; } [data-tema='rukopis'] .terazVonku > b { font-size: 48px; }
+}
+@supports not (inset: 0) { [data-tv][data-tema='rukopis'] #pohlady button, [data-tv][data-tema='rukopis'] .nastroje button, [data-tv][data-tema='renesancia'] #pohlady button, [data-tv][data-tema='renesancia'] .nastroje button { font-size: 13.5px; padding-inline: 3px 5px; } [data-tv][data-tema='rukopis'] .vrch .farebna, [data-tv][data-tema='renesancia'] .vrch .farebna { width: 23px; height: 23px; margin-right: 4px; } }
+
+/* ---------- maľby: skutočné obrazy namiesto kresieb, keď ich program má (02-dizajn/malby) ---------- */
+[data-malby] .kr.malba { object-fit: cover; } [data-malby] .ik.malba { object-fit: contain; }
+[data-malby~='obraz-den'] .vrchDomu, [data-malby~='obraz-den'] .obraz { background-image: var(--obraz-den); background-position: 100% 44%; } [data-malby~='obraz-den'][data-tema='rukopis'] .vrchDomu { background-color: #032566; --vrch: #032566; } [data-malby~='obraz-den'][data-tema='renesancia'] .vrchDomu { background-color: #a2aecd; --vrch: #a2aecd; }
+[data-malby~='obraz-noc'][data-svetlo='noc'] .vrchDomu, [data-malby~='obraz-noc'][data-svetlo='noc'] .obraz { background-image: var(--obraz-noc); } [data-tema='rukopis'][data-malby~='obraz-noc'][data-svetlo='noc'] .vrchDomu { background-color: #06112f; --vrch: #06112f; } [data-tema='renesancia'][data-malby~='obraz-noc'][data-svetlo='noc'] .vrchDomu { background-color: #1b296c; --vrch: #1b296c; }
+@media (prefers-color-scheme: dark) { [data-malby~='obraz-noc']:not([data-svetlo='den']) .vrchDomu, [data-malby~='obraz-noc']:not([data-svetlo='den']) .obraz { background-image: var(--obraz-noc); } [data-tema='rukopis'][data-malby~='obraz-noc']:not([data-svetlo='den']) .vrchDomu { background-color: #06112f; --vrch: #06112f; } [data-tema='renesancia'][data-malby~='obraz-noc']:not([data-svetlo='den']) .vrchDomu { background-color: #1b296c; --vrch: #1b296c; } }
+/* rám má v obrázku pás hrubý 40 bodov, linka rohy v osmine šírky */
+[data-malby~='lem'] .pas { position: relative; border-bottom: 0; border-image: none; padding-bottom: 25px; } [data-malby~='lem'] .pas::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 13px; background: var(--lem) 50% 0 / auto 13px repeat-x; } [data-malby~='ram'][data-tema='rukopis'] .plagat, [data-malby~='ram'][data-tema='rukopis'] dialog, [data-malby~='ram'][data-tema='rukopis'] .vrchDomu { border-image-source: var(--ram); border-image-slice: 40; }
+[data-malby~='ram'][data-tema='rukopis'] .vrchDomu { border-width: 20px; border-image-width: 20px; } [data-malby~='ram'][data-tema='rukopis'] dialog { border-width: 16px; border-image-width: 16px; }
+[data-malby~='ram'][data-tema='renesancia'] .vrchDomu { border: 14px solid; border-image: var(--ram) 40 / 14px round; border-radius: 0; box-shadow: none; background-clip: padding-box; background-origin: padding-box; } [data-malby~='ram'][data-tema='renesancia'] dialog { border: 12px solid; border-image: var(--ram) 40 / 12px round; border-radius: 0; box-shadow: 0 24px 60px var(--tien); }
+[data-malby~='linka'][data-tema] .dlazdica, [data-malby~='linka'][data-tema][data-svetlo] .dlazdica { border-image-source: var(--linka); } [data-malby~='linka'][data-tema='rukopis'] .dlazdica { border-image-slice: 10.5%; } [data-malby~='linka'][data-tema='renesancia'] .dlazdica { border-image-slice: 6.5%; }
+[data-malby~='obraz-den'][data-tema='rukopis'] .dnes { background: none; }
+/* výjav vypĺňa hornú časť plagátu, text je pod ním */
+[data-malby] .kreslene .plagat { padding-top: 142px; overflow: hidden; } [data-malby] .opak1 > .malba { transform: scaleX(-1); } [data-malby] .opak2 > .malba { transform: scale(1.45); transform-origin: 40% 100%; } [data-malby] .kreslene .plagat > .malba { left: 0; right: 0; top: 0; width: 100%; height: 132px; margin: 0; object-position: 50% 45%; }
+[data-malby][data-tema='renesancia'] .kreslene .plagat { padding-top: 154px; overflow: hidden; } [data-malby][data-tema='renesancia'] .kreslene .plagat > .malba { height: 146px; } [data-malby][data-tema='renesancia'] .kreslene .plagat::before { content: ''; position: absolute; left: 0; right: 0; top: 0; bottom: 0; z-index: 1; border-radius: inherit; box-shadow: inset 0 0 0 5px var(--vyssie), inset 0 0 0 6.5px #c9a45f; pointer-events: none; }
+[data-malby] .zahlavie { min-height: 150px; padding-right: 246px; } [data-malby] .zahlavie > .kr.malba { right: 0; top: 0; bottom: 0; width: 228px; height: 100%; transform: none; } [data-malby] .zahlavie > .kr.malba ~ * { margin-right: 0; }
+[data-malby] .uvod h3 .kr.malba, [data-malby] .jedalnicek .kr.malba { border-radius: 4px; }
+@media (min-width: 761px) { [data-malby] .jedlo { grid-template-columns: 172px 1fr; } [data-malby] .tyzden .jedlo { grid-template-columns: 1fr auto; } [data-malby] .chod .kr.malba { width: 156px; height: 104px; box-shadow: 0 0 0 1px var(--ciara); } }
+@media (min-width: 1080px) { [data-malby] .denne .jedlo { grid-template-columns: 172px 1fr 260px; } }
+@media (max-width: 760px) { [data-malby] .chod .kr.malba { width: 100%; height: 132px; } }
+@media (max-width: 760px) { [data-tema='rukopis'] #pohlady button, [data-tema='renesancia'] #pohlady button { font-size: 13px; letter-spacing: -.01em; } [data-tema='renesancia'] #pohlady button { border-radius: 14px; } [data-tema='rukopis'] .pruhy li, [data-tema='renesancia'] .pruhy li { grid-template-columns: 128px 1fr 48px 40px; gap: 8px; } [data-malby~='obraz-den'] .vrchDomu { background-position: 100% 100%; } [data-malby~='obraz-den'] .vrchDomu::after { content: ''; position: absolute; left: 0; right: 0; bottom: 230px; height: 66px; background: linear-gradient(var(--vrch), transparent); pointer-events: none; } [data-malby] .zahlavie { padding-right: 20px; padding-top: 150px; } [data-malby] .zahlavie > .kr.malba { left: 0; right: 0; bottom: auto; width: 100%; height: 138px; transform: none; } }
+[data-tema='rukopis'] .prep { border-radius: 4px; } [data-tema='renesancia'] .prep { border-radius: 99px; }

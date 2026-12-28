@@ -8,14 +8,14 @@ import { hladkaj } from './text.ts';
  * maďarčine, nemčine a angličtine.
  */
 export const DRUHY: { id: Druh; nazov: string; vzor: RegExp }[] = [
-  { id: 'film', nazov: 'Film', vzor: /^(film(y|u|ov|ova|mek)?|movies?|spielfilm|jatekfilm)$/ },
+  { id: 'film', nazov: 'Film', vzor: /^(film(y|u|ov|ova|mek)?|movies?|jatekfilm|[a-z-]+film)$/ },
   { id: 'serial', nazov: 'Seriál', vzor: /^(serial(y|u|ov|ova)?|series|serie|sitcom(y|u)?|sorozat|telenovel\w*)$/ },
   { id: 'sport', nazov: 'Šport', vzor: /^(sport\w*|hokej\w*|futbal\w*|fotbal\w*|tenis\w*|cyklistik\w*|biatlon\w*|lyzovani\w*|pilka|labdarugas)$/ },
-  { id: 'dokument', nazov: 'Dokument', vzor: /^(dokument\w*|documentar\w*|dokumentalny|priroda|prirodopis\w*|cestopis\w*|publicistik\w*|ismeretterjeszto|nature|science)$/ },
+  { id: 'dokument', nazov: 'Dokument', vzor: /^((kurz)?dokument\w*|documentar\w*|dokumentalny|priroda|prirodopis\w*|cestopis\w*|publicistik\w*|ismeretterjeszto|nature|science)$/ },
   { id: 'deti', nazov: 'Pre deti', vzor: /^(deti|detsk\w*|rozpravk\w*|pohadk\w*|kinder\w*|children\w*|kids|dziec\w*|bajk\w*|gyerek\w*|mese\w*)$/ },
   { id: 'spravy', nazov: 'Správy', vzor: /^(sprav(y|ach|am|ami|odajstv\w*)?|zprav(y|ach|odajstvi)?|news|nachrichten|wiadomosci|hirek|hirado|pocasie|pocasi)$/ },
   { id: 'zabava', nazov: 'Zábava', vzor: /^(zabav\w*|sou|show|sutaz\w*|soutez\w*|reality|talkshow|rozrywk\w*|szorakoztato|unterhaltung|entertainment|varenie|vareni)$/ },
-  { id: 'kultura', nazov: 'Kultúra', vzor: /^(kultur\w*|hudb\w*|hudobn\w*|hudebni|koncert\w*|divadl\w*|opera|balet|music|musik|muzyka|zene|umeni\w*)$/ },
+  { id: 'kultura', nazov: 'Kultúra', vzor: /^(kultur\w*|hudb\w*|hudobn\w*|hudebni|koncert\w*|divadl\w*|opera|opern\w*|konzert\w*|balet|music|musik|muzyka|zene|umeni\w*)$/ },
 ];
 
 export const ZANRE: { id: string; nazov: string; vzor: RegExp }[] = [
@@ -23,16 +23,16 @@ export const ZANRE: { id: string; nazov: string; vzor: RegExp }[] = [
   { id: 'komedia', nazov: 'Komédia', vzor: /^(komedi\w*|comedy|vesel\w*|vtipn\w*|humor\w*|komodie|vigjatek|smiesn\w*|smiech\w*|zasmia\w*)$/ },
   { id: 'drama', nazov: 'Dráma', vzor: /^(dram(a|y|u|e|ou|am|ach|ami|atick\w*)?|dramat)$/ },
   { id: 'scifi', nazov: 'Sci-fi', vzor: /^(sci-?fi|scifi|science-fiction|vesmir\w*)$/ },
-  { id: 'fantasy', nazov: 'Fantasy', vzor: /^(fantasy|fantastick\w*|fantazi\w*)$/ },
+  { id: 'fantasy', nazov: 'Fantasy', vzor: /^(fantasy(-film)?|fantastick\w*|fantazi\w*)$/ },
   { id: 'horor', nazov: 'Horor', vzor: /^(horor\w*|horror|strasideln\w*)$/ },
   { id: 'triler', nazov: 'Triler', vzor: /^(triler\w*|thriller\w*|napinav\w*|napinak\w*)$/ },
   { id: 'akcny', nazov: 'Akčný', vzor: /^(akcn\w*|akcia|action|akcj\w*)$/ },
   { id: 'romanticky', nazov: 'Romantický', vzor: /^(romantick\w*|romant\w*|lask\w*|liebesfilm)$/ },
-  { id: 'animovany', nazov: 'Animovaný', vzor: /^(animovan\w*|animati\w*|kreslen\w*|anime)$/ },
+  { id: 'animovany', nazov: 'Animovaný', vzor: /^(animovan\w*|animati\w*|zeichentrick\w*|kreslen\w*|anime)$/ },
   { id: 'historicky', nazov: 'Historický', vzor: /^(histori\w*|history|dejin\w*)$/ },
   { id: 'vojnovy', nazov: 'Vojnový', vzor: /^(vojn\w*|valecn\w*|valk\w*|war|wojenn\w*)$/ },
   { id: 'western', nazov: 'Western', vzor: /^(western\w*|kovbojk\w*)$/ },
-  { id: 'dobrodruzny', nazov: 'Dobrodružný', vzor: /^(dobrodruz\w*|adventure|przygod\w*|kaland\w*)$/ },
+  { id: 'dobrodruzny', nazov: 'Dobrodružný', vzor: /^(dobrodruz\w*|abenteuer\w*|adventure|przygod\w*|kaland\w*)$/ },
   { id: 'rodinny', nazov: 'Rodinný', vzor: /^(rodinn\w*|family|familijn\w*)$/ },
   { id: 'biografia', nazov: 'Biografia', vzor: /^(biograf\w*|zivotopis\w*|biograph\w*|biopic|eletrajz\w*)$/ },
   { id: 'umenie', nazov: 'Umelecké', vzor: /^(umeni\w*|umeleck\w*|arts?|artov\w*|klubov\w*|arthouse|kunst|sztuka|muveszet\w*|vytvarn\w*)$/ },

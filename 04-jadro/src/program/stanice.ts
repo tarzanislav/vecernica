@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { Poradie, Stanica } from '../../../03-data/schema/program.ts';
+import katalog from '../../../03-data/stanice.json' with { type: 'json' };
 import { hladkaj } from '../hladanie/text.ts';
 
 /**
@@ -9,119 +10,30 @@ import { hladkaj } from '../hladanie/text.ts';
  * rozhoduje medzi rovnakými názvami (RTL je maďarské aj nemecké).
  */
 
-/** Význam stanice, ktorá nie je v zozname. Je za všetkými známymi. */
+/** Význam stanice, ktorá nie je v katalógu. Je za všetkými známymi. */
 const NEZNAMY_VYZNAM = 900;
 
-interface Zaznam {
-  poradie: Poradie;
+/** Záznam v katalógu staníc `03-data/stanice.json`. Pravidlá sú v `03-data/STANICE.md`. */
+export interface ZaznamStanice {
+  /** trvalé označenie, nikdy sa nemení ani nepoužije pre inú stanicu */
+  id: string;
+  nazov: string;
   /** Domovská krajina. Chýba pri medzinárodných staniciach s miestnou verziou. */
   krajina?: string;
-  vyznam: number;
-}
-
-interface Skupina {
+  /** hlavný jazyk; chýba, keď ich je viac alebo nie je istý */
+  jazyk?: string;
   poradie: Poradie;
-  krajina?: string;
-  /** Význam prvej stanice v skupine. */
-  od: number;
-  /** Koncovky krajín, pri ktorých názov ešte označuje tú istú stanicu. */
-  tiez: string[];
-  /**
-   * V poradí obľúbenosti, jedna stanica na položku: názov a za čiarami ďalšie názvy.
-   * Názov s „@SK“ platí len vtedy, keď je táto krajina známa.
-   */
-  stanice: string[];
+  /** Krajiny, pri ktorých názov ešte označuje tú istú stanicu. */
+  plati: string[];
+  aliasy?: string[];
+  /** Názvy, ktoré platia iba vtedy, keď je známa domovská krajina. */
+  aliasyDoma?: string[];
+  /** Id v XMLTV alebo v zozname staníc, ktoré sa nedá odvodiť z názvu. */
+  tvgId?: string[];
+  /** anténa: sieť.transport.služba, desiatkovo */
+  dvb?: string[];
+  zaniknuta?: boolean;
 }
-
-const ZOZNAM: Skupina[] = [
-  {
-    poradie: 1, krajina: 'SK', od: 0, tiez: ['CZ'],
-    stanice: [
-      'Jednotka|STV1|STV 1|STVR 1|RTVS 1|STVR Jednotka|RTVS Jednotka',
-      'Dvojka|STV2|STV 2|STVR 2|RTVS 2|STVR Dvojka|RTVS Dvojka',
-      'STVR 24|RTVS 24|24',
-      'STVR Šport|RTVS Šport|Šport@SK',
-      'Markíza',
-      'Markíza Doma|Doma',
-      'Markíza Dajto|Dajto',
-      'Markíza Krimi',
-      'Markíza Klasik',
-      'JOJ',
-      'JOJ Plus',
-      'WAU|JOJ WAU',
-      'JOJKO|JOJ JOJKO',
-      'JOJ Šport|JOJ Šport 1',
-      'JOJ Šport 2',
-      'JOJ 24',
-      'JOJ Svet',
-      'JOJ Cinema',
-      'ta3',
-      'TV Lux|Lux@SK',
-      'Prima SK',
-      'Prima Krimi SK',
-      'Senzi',
-    ],
-  },
-  {
-    poradie: 1, krajina: 'CZ', od: 100, tiez: ['SK'],
-    stanice: [
-      'ČT1', 'ČT2', 'ČT24', 'ČT sport|ČT4',
-      'ČT :D|ČT Déčko|Déčko|ČT :D / ČT art|ČT Déčko / ČT art',
-      'ČT art',
-      'Nova', 'Nova Cinema', 'Nova Action', 'Nova Fun', 'Nova Lady', 'Nova Gold', 'Nova Krimi',
-      'Nova Sport 1|Nova Sport', 'Nova Sport 2', 'Nova Sport 3', 'Nova Sport 4', 'Nova Sport 5', 'Nova Sport 6',
-      'Prima|FTV Prima', 'Prima COOL|Cool@CZ', 'Prima MAX', 'Prima KRIMI', 'Prima LOVE',
-      'Prima ZOOM', 'Prima STAR', 'Prima SHOW', 'Prima SPORT',
-      'CNN Prima News|CNN Prima',
-      'TV Barrandov|Barrandov', 'Kino Barrandov|Barrandov Kino', 'Barrandov Krimi|Krimi Barrandov',
-      'Televize Seznam|Seznam|Seznam.cz TV',
-      'Óčko', 'Óčko Star', 'Šlágr|Šlágr Originál|Šlágr Muzika', 'TV Noe|Noe', 'JOJ Family',
-      'CS Film', 'CS Mystery', 'CS History', 'CS Horror', 'Warner TV', 'TraLaLa',
-    ],
-  },
-  {
-    // medzinárodné stanice, ktoré majú slovenskú alebo českú verziu
-    poradie: 1, od: 200, tiez: ['SK', 'CZ'],
-    stanice: [
-      'HBO|HBO 1', 'HBO 2', 'HBO 3', 'Cinemax|Cinemax 1', 'Cinemax 2',
-      'AXN', 'AXN White', 'AXN Black', 'AMC', 'FilmBox', 'Film+', 'Film Europe',
-      'Canal+ Action', 'Canal+ Sport',
-      'Discovery Channel|Discovery', 'National Geographic|Nat Geo', 'Nat Geo Wild|National Geographic Wild',
-      'History|History Channel', 'Viasat Explore', 'Viasat History', 'Viasat Nature', 'Spektrum',
-      'Animal Planet', 'TLC', 'CBS Reality', 'Eurosport 1|Eurosport', 'Eurosport 2',
-      'Sport 1', 'Sport 2', 'Arena Sport|Arena Sport 1',
-      'Disney Channel|Disney', 'Cartoon Network', 'Nickelodeon', 'Nick Jr|Nick Junior',
-      'Minimax', 'JimJam', 'MTV',
-    ],
-  },
-  {
-    poradie: 2, krajina: 'PL', od: 0, tiez: ['SK', 'CZ'],
-    stanice: [
-      'TVP1|TVP 1 Polska', 'TVP2', 'TVN', 'Polsat', 'TVN 7', 'TV4', 'TV Puls|Puls',
-      'TVP Kultura', 'TVP Sport', 'TVP Info', 'TVN24',
-    ],
-  },
-  {
-    poradie: 2, krajina: 'HU', od: 100, tiez: ['SK', 'CZ'],
-    stanice: [
-      'M1', 'M2', 'M4 Sport|M4', 'M5', 'Duna', 'Duna World', 'RTL|RTL Klub', 'RTL Kettő|RTL II@HU|RTL 2@HU',
-      'TV2', 'SuperTV2', 'Cool|RTL Cool', 'Film4', 'AMC HU', 'Hír TV',
-    ],
-  },
-  ...([
-    ['DE', 0, ['Das Erste|ARD|Das Erste ARD|ARD Das Erste', 'ZDF', 'RTL@DE|RTL Television', 'Sat.1', 'ProSieben|Pro 7', 'VOX', '3sat', 'arte', 'KiKA']],
-    ['AT', 20, ['ORF 1', 'ORF 2']],
-    ['GB', 30, ['BBC News|BBC World News', 'BBC One|BBC 1']],
-    ['US', 40, ['CNN International', 'CNN']],
-    ['GB', 50, ['Sky News']],
-    ['US', 60, ['Bloomberg|Bloomberg Europe', 'CNBC|CNBC Europe']],
-    ['FR', 70, ['Euronews']],
-    ['DE', 80, ['DW|Deutsche Welle|DW English']],
-  ] as [string, number, string[]][]).map(([krajina, od, stanice]): Skupina => ({
-    poradie: 3, krajina, od, stanice,
-    tiez: ['SK', 'CZ', 'DE', 'AT', 'CH', 'GB', 'US', 'FR'],
-  })),
-];
 
 /** Slová za názvom, ktoré hovoria len o kvalite obrazu. */
 const KVALITA = /^(hd|sd|fhd|uhd|4k|8k|full|fullhd|hevc|h26[45]|(1080|720|576)[pi]|50fps)$/;
@@ -140,33 +52,53 @@ const jeKrajina = (s: string) => new RegExp(`^(${KRAJINY})$`).test(s);
 /** Slová názvu malými písmenami bez diakritiky, „+“ je slovo plus. */
 const naSlova = (t: string) => hladkaj(t).replace(/\+/g, ' plus ').split(/[^a-z0-9]+/).filter(Boolean);
 
-const PODLA_KLUCA = new Map<string, { len?: string; tiez: string[]; z: Zaznam }[]>();
-for (const s of ZOZNAM) s.stanice.forEach((riadok, i) => {
-  for (const meno of riadok.split('|')) {
-    const [nazov, len] = meno.split('@');
-    const kluc = naSlova(nazov).join('');
-    const z: Zaznam = { poradie: s.poradie, vyznam: s.od + i };
-    if (s.krajina) z.krajina = s.krajina;
-    const v = PODLA_KLUCA.get(kluc);
-    const nove = { len, tiez: s.tiez, z };
-    if (v) v.push(nove); else PODLA_KLUCA.set(kluc, [nove]);
+interface Zaznam { id: string; poradie: Poradie; krajina?: string; vyznam: number; zaniknuta?: boolean }
+/** Katalóg pripravený na hľadanie. */
+export interface Katalog {
+  podlaNazvu: Map<string, { doma: boolean; plati: string[]; z: Zaznam }[]>;
+  podlaTvg: Map<string, Zaznam>;
+  podlaDvb: Map<string, Zaznam>;
+}
+
+export function pripravKatalog(stanice: ZaznamStanice[]): Katalog {
+  const k: Katalog = { podlaNazvu: new Map(), podlaTvg: new Map(), podlaDvb: new Map() };
+  const vyznam = new Map(stanice.map((s, i) => [s.id, i]));
+  // Zaniknutá stanica je posledná, aby jej názov mohla prevziať nová.
+  for (const s of [...stanice.filter((x) => !x.zaniknuta), ...stanice.filter((x) => x.zaniknuta)]) {
+    const z: Zaznam = { id: s.id, poradie: s.poradie, vyznam: vyznam.get(s.id)!, ...(s.krajina ? { krajina: s.krajina } : {}), ...(s.zaniknuta ? { zaniknuta: true } : {}) };
+    const mena = [...[s.nazov, ...(s.aliasy ?? [])].map((n) => [n, false] as const), ...(s.aliasyDoma ?? []).map((n) => [n, true] as const)];
+    for (const [nazov, doma] of mena) {
+      const kluc = naSlova(nazov).join(''), v = k.podlaNazvu.get(kluc), nove = { doma, plati: s.plati, z };
+      if (v) v.push(nove); else k.podlaNazvu.set(kluc, [nove]);
+    }
+    for (const t of s.tvgId ?? []) if (!k.podlaTvg.has(t.toLowerCase())) k.podlaTvg.set(t.toLowerCase(), z);
+    for (const d of s.dvb ?? []) if (!k.podlaDvb.has(d)) k.podlaDvb.set(d, z);
   }
-});
+  return k;
+}
+const KATALOG = pripravKatalog(katalog.stanice as unknown as ZaznamStanice[]);
 
 /** Nájde stanicu, ktorej názov aj krajina sedia. Presná krajina má prednosť. */
-function najdi(kluc: string, krajina?: string): Zaznam | undefined {
-  if (krajina === 'SK' || krajina === 'HU') {
-    // „Prima“ na Slovensku je Prima SK, „AMC“ v Maďarsku je AMC HU
-    const miestna = PODLA_KLUCA.get(kluc + krajina.toLowerCase());
-    if (miestna) return miestna[0].z;
-  }
+function najdi(kde: Katalog, kluc: string, krajina?: string): Zaznam | undefined {
+  // „Prima“ na Slovensku je Prima SK, „AMC“ v Maďarsku je AMC HU
+  const miestna = krajina && kde.podlaNazvu.get(kluc + krajina.toLowerCase())?.find((x) => x.z.krajina === krajina);
+  if (miestna) return miestna.z;
   let najlepsi: Zaznam | undefined;
-  for (const { len, tiez, z } of PODLA_KLUCA.get(kluc) ?? []) {
-    if (len && len !== krajina) continue;
+  for (const { doma, plati, z } of kde.podlaNazvu.get(kluc) ?? []) {
+    if (doma && z.krajina !== krajina) continue;
     if (krajina && z.krajina === krajina) return z;
-    if (!najlepsi && (!krajina || tiez.includes(krajina))) najlepsi = z;
+    if (!najlepsi && (!krajina || plati.includes(krajina))) najlepsi = z;
   }
   return najlepsi;
+}
+
+/** Skrátený názov platí, keď ním začína názov jedinej stanice. */
+const NAJKRATSI_SKRATENY = 10;
+function skrateny(kde: Katalog, kluc: string, krajina?: string): Zaznam | undefined {
+  if (kluc.length < NAJKRATSI_SKRATENY) return undefined;
+  const v = new Map<string, Zaznam>();
+  for (const [k, z] of kde.podlaNazvu) if (k.startsWith(kluc)) for (const x of z) if (!x.doma && !x.z.zaniknuta && (!krajina || x.plati.includes(krajina))) v.set(x.z.id, x.z);
+  return v.size === 1 ? [...v.values()][0] : undefined;
 }
 
 function krajinaZId(id: string): string | undefined {
@@ -188,47 +120,92 @@ function rozdelNazov(nazov: string): { slova: string[]; krajina?: string } {
     n = n.slice(m[0].length);
   }
   n = n.replace(new RegExp(`[\\[(]\\s*(${KRAJINY})\\s*[\\])]`, 'gi'), (_, k: string) => { krajina ??= kod(k); return ' '; });
-  const s = naSlova(n.replace(/\+1(?!\d)/g, ' '));
+  const s = naSlova(n.replace(POSUN, ' '));
   while (s.length > 1 && KVALITA.test(s[s.length - 1])) s.pop();
   return { slova: s, krajina };
 }
 
-function vZozname(slova: string[], krajina?: string): { z?: Zaznam; krajina?: string } {
+function vZozname(kde: Katalog, slova: string[], krajina?: string): { z?: Zaznam; krajina?: string; kluc?: string } {
   let s = slova;
   let k = krajina;
-  let z = najdi(s.join(''), k);
-  if (z) return { z, krajina: k };
+  let z = najdi(kde, s.join(''), k);
+  if (z) return { z, krajina: k, kluc: s.join('') };
   // „AXN CZ“, „HBO CZ/SK“, „SK JOJ“
   while (s.length > 1 && jeKrajina(s[s.length - 1])) { k = krajina ?? kod(s[s.length - 1]); s = s.slice(0, -1); }
   if (s.length > 1 && jeKrajina(s[0])) { k ??= kod(s[0]); s = s.slice(1); }
   while (s.length > 1 && KVALITA.test(s[s.length - 1])) s = s.slice(0, -1);
-  z = najdi(s.join(''), k);
-  if (z) return { z, krajina: k };
+  z = najdi(kde, s.join(''), k);
+  if (z) return { z, krajina: k, kluc: s.join('') };
   // „TV JOJ“, „Prima televize“; z „TV 24“ by ostalo príliš málo
   const jadro = s.filter((x) => !VSEOBECNE.test(x));
-  if (jadro.length < s.length && jadro.join('').length >= 3) z = najdi(jadro.join(''), k);
-  return { z, krajina: k };
+  if (jadro.length < s.length && jadro.join('').length >= 3) z = najdi(kde, jadro.join(''), k);
+  // „Cartoon Net“: dodávatelia dlhé názvy skracujú
+  z ??= skrateny(kde, s.join(''), k);
+  return { z, krajina: k, kluc: jadro.join('') };
+}
+
+/** „Markíza HD“ je pre diváka Markíza. Prípona ostane iba tam, kde by dve stanice mali rovnaký názov. */
+export function kratkeNazvy(stanice: Stanica[]): Stanica[] {
+  const bez = (n: string) => n.replace(/(?:\s+(?:full ?hd|fhd|uhd|hd|sd|4k))+$/i, '').trim() || n;
+  const pocet = new Map<string, number>();
+  for (const s of stanice) { const n = bez(s.nazov).toLowerCase(); pocet.set(n, (pocet.get(n) ?? 0) + 1); }
+  return stanice.map((s) => { const n = bez(s.nazov); return n !== s.nazov && pocet.get(n.toLowerCase()) === 1 ? { ...s, nazov: n } : s; });
+}
+
+/** Časový posun v názve: „JOJ +1“, „JOJ+1 HD“, „Nova +2h“. Plus tesne za názvom býva jeho súčasťou, preto tam iba +1. */
+const POSUN = /\s\+\s?(\d{1,2})\s?h?(?=\s|$)|\+(1)(?!\d)/i;
+const posunNazvu = (nazov: string): number => { const m = POSUN.exec(nazov); return m ? Number(m[1] ?? m[2]) : 0; };
+
+/** Čo o stanici vie jej dodávateľ. Číslo v jeho zozname sa neberie, je iba dočasné. */
+export interface HladanaStanica {
+  nazov: string;
+  tvgId?: string;
+  dvb?: string;
+  /** krajina celého zoznamu alebo skupiny, ak ju dodávateľ uvádza */
+  krajina?: string;
+}
+export interface RozpoznanaStanica { id: string; podla: 'tvgId' | 'dvb' | 'nazov' }
+
+function hladaj(s: HladanaStanica, kde: Katalog): { z?: Zaznam; krajina?: string; podla?: RozpoznanaStanica['podla']; nejasne?: boolean } {
+  const tvgId = s.tvgId ?? '', zNazvu = rozdelNazov(s.nazov);
+  const v = vZozname(kde, zNazvu.slova, krajinaZId(tvgId) ?? zNazvu.krajina ?? s.krajina);
+  const rovnomenne = v.kluc ? (kde.podlaNazvu.get(v.kluc) ?? []).map((x) => x.z) : [];
+  // číselné id nič nehovorí o názve
+  const holeId = tvgId.replace(/\.[a-z]{2}(?:@.*)?$/i, '').replace(/@.*$/, '');
+  const zId = kde.podlaTvg.get(tvgId.toLowerCase()) ?? (/[a-z]/i.test(holeId) ? vZozname(kde, rozdelNazov(holeId).slova, v.krajina).z : undefined);
+  const zDvb = s.dvb ? kde.podlaDvb.get(s.dvb) : undefined;
+  // Názov vidí divák, preto pri spore platí on. Rovnomenné stanice rozlíši id alebo anténa.
+  const sedi = (x?: Zaznam) => x && (!v.z || v.z.id === x.id || (!v.krajina && rovnomenne.some((y) => y.id === x.id)));
+  if (sedi(zId)) return { z: zId, krajina: v.krajina, podla: 'tvgId' };
+  if (sedi(zDvb)) return { z: zDvb, krajina: v.krajina, podla: 'dvb' };
+  const nejasne = !v.krajina && new Set(rovnomenne.filter((x) => !x.zaniknuta).map((x) => x.id)).size > 1;
+  return { z: v.z, krajina: v.krajina, podla: 'nazov', nejasne };
+}
+
+/** Trvalé označenie stanice podľa katalógu, alebo nič, keď ju nepoznáme alebo názov patrí viacerým staniciam. */
+export function rozpoznajStanicu(s: HladanaStanica, kde: Katalog = KATALOG): RozpoznanaStanica | undefined {
+  const { z, podla, nejasne } = hladaj(s, kde), posun = posunNazvu(s.nazov);
+  return z && podla && !nejasne ? { id: posun ? `${z.id}.plus${posun}` : z.id, podla } : undefined;
+}
+
+/** Tvar trvalého označenia: krajina, bodka, skrátený názov a prípadný časový posun. */
+export const jeIdStanice = (x: unknown): x is string => typeof x === 'string' && /^[a-z]{2}\.[a-z0-9]+(?:\.plus[1-9]\d?)?$/.test(x);
+
+/** Rovnaká stanica má v každom zdroji rovnaký kľúč, aj keď sa volá trochu inak alebo má iné id. */
+export function rovnakaStanica(id: string, nazov: string): string {
+  const posun = posunNazvu(nazov);
+  return rozpoznajStanicu({ nazov, tvgId: id })?.id ?? rozdelNazov(nazov).slova.join('') + (posun ? `plus${posun}` : '');
 }
 
 /** Zaradí stanicu podľa názvu a id. Menší význam znamená dôležitejšiu stanicu. */
-export function zaradStanicu(id: string, nazov: string): { poradie: Poradie; krajina?: string; vyznam: number } {
-  const zNazvu = rozdelNazov(nazov);
-  const krajinaId = krajinaZId(id);
-  let v = vZozname(zNazvu.slova, krajinaId ?? zNazvu.krajina);
-  if (!v.z) {
-    const holeId = id.replace(/\.[a-z]{2}(?:@.*)?$/i, '').replace(/@.*$/, '');
-    // číselné id nič nehovorí o názve
-    if (/[a-z]/i.test(holeId)) {
-      const zId = vZozname(rozdelNazov(holeId).slova, v.krajina);
-      if (zId.z) v = zId;
-    }
-  }
+export function zaradStanicu(id: string, nazov: string): { poradie: Poradie; krajina?: string; vyznam: number; idStanice?: string } {
+  const v = hladaj({ nazov, tvgId: id }, KATALOG);
   const krajina = v.z?.krajina ?? v.krajina;
   const poradie: Poradie = v.z ? v.z.poradie
     : krajina === 'SK' || krajina === 'CZ' ? 1
       : krajina === 'PL' || krajina === 'HU' ? 2 : 4;
-  const vyznam = v.z ? v.z.vyznam : NEZNAMY_VYZNAM;
-  return krajina ? { poradie, krajina, vyznam } : { poradie, vyznam };
+  const idStanice = rozpoznajStanicu({ nazov, tvgId: id })?.id;
+  return { poradie, vyznam: v.z ? v.z.vyznam : NEZNAMY_VYZNAM, ...(krajina ? { krajina } : {}), ...(idStanice ? { idStanice } : {}) };
 }
 
 /**

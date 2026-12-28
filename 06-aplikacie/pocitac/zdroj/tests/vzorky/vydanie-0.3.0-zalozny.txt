@@ -1,0 +1,16 @@
+podpis a157b442469ce439f2857a8fe7709f90d9efef0105ffee279436bf0118dba0c8 df6627fa2b24f93812bb30cf31d7529513aa6e8e71917933e9dafbd57da375fd1543c01c58b70a669661c82ffb66161ca23980deb6820e43304dadedd60d2ff4
+
+{
+ "format": 1,
+ "druh": "vecernica-vydanie",
+ "vydane": "2026-12-26",
+ "verzia": "0.3.0",
+ "subory": [
+  {
+   "nazov": "Vecernica-0.3.0-windows-x64.exe",
+   "zariadenie": "windows-x64",
+   "velkost": 29,
+   "sha256": "5dd5bff6992b71f88057d6949e7196ff089eace79c911cf5ca0b0afc29d77260"
+  }
+ ]
+}

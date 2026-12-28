@@ -53,11 +53,17 @@ function textZ(b) {
   return b.toString(sirsie ? 'utf16le' : 'utf8');
 }
 
-/** Vlastné zakázané slová (mená, projekty, poskytovatelia): jedno na riadok, súbor ostáva iba u teba. */
+/**
+ * Vlastné zakázané slová (mená, projekty, poskytovatelia): jedno na riadok, súbor ostáva iba u teba.
+ * Za dvojbodkou môžu byť súbory, kde slovo byť smie, napríklad kvôli licencii: slovo : LICENCIE.md
+ */
 function zakazaneSlova() {
-  try {
-    return readFileSync('sukromne/zakazane.txt', 'utf8').split(/\r?\n/).map((r) => r.trim().toLowerCase()).filter((r) => r.length > 2 && !r.startsWith('#'));
-  } catch { return []; }
+  let text;
+  try { text = readFileSync('sukromne/zakazane.txt', 'utf8'); } catch { return []; }
+  return text.split(/\r?\n/).filter((r) => !r.trim().startsWith('#')).map((r) => {
+    const [slovo, smie = ''] = r.split(' : ');
+    return { slovo: slovo.trim().toLowerCase(), smie: smie.split(',').map((x) => x.trim()).filter(Boolean) };
+  }).filter((x) => x.slovo.length > 2);
 }
 
 try { execFileSync('git', ['rev-parse', '--git-dir'], { stdio: 'ignore' }); } catch { console.log('Priečinok zatiaľ nie je v gite, niet čo kontrolovať.'); process.exit(0); }
@@ -74,11 +80,11 @@ for (const s of subory) {
   const nalez = OBSAH.find(([id, je]) => !smie.includes(id) && je(text, s));
   if (nalez) { chyby.push(`${s}: ${nalez[2]}`); continue; }
   const male = `${s}\n${text}`.toLowerCase();
-  if (slova.some((x) => male.includes(x))) chyby.push(`${s}: obsahuje slovo z tvojho súkromného zoznamu`);
+  if (slova.some((x) => male.includes(x.slovo) && !x.smie.includes(s))) chyby.push(`${s}: obsahuje slovo z tvojho súkromného zoznamu`);
 }
 if (!vsetko && slova.length) {
   const autor = `${git('var', 'GIT_AUTHOR_IDENT')} ${git('var', 'GIT_COMMITTER_IDENT')}`.toLowerCase();
-  if (slova.some((x) => autor.includes(x))) chyby.push('podpis commitu: meno alebo e-mail je v tvojom súkromnom zozname');
+  if (slova.some((x) => autor.includes(x.slovo))) chyby.push('podpis commitu: meno alebo e-mail je v tvojom súkromnom zozname');
 }
 if (chyby.length) {
   console.error(`\n${vsetko ? 'V repozitári je niečo, čo má' : 'Commit je zastavený, toto má'} ostať súkromné:\n  ${chyby.join('\n  ')}\n\nOdober ich príkazom: git restore --staged <súbor>\n`);

@@ -12,12 +12,17 @@
   "scripts": {
     "prepare": "node 09-nastroje/zapni-strazcu.mjs",
     "zostav": "node 09-nastroje/zostav.mjs",
+    "okno": "node 09-nastroje/zostav.mjs --bez-csp=10-vydania/vecernica-okno.html && node 09-nastroje/licencie-kniznic.mjs && cd 06-aplikacie/pocitac/okno && tauri build --ci --bundles nsis -- --locked",
     "typy": "tsc",
     "test": "node 09-nastroje/testuj.mjs"
   },
   "devDependencies": {
+    "@fontsource-variable/cinzel": "^6.0.0",
+    "@fontsource-variable/eb-garamond": "^6.0.1",
+    "@fontsource-variable/grenze-gotisch": "^6.0.1",
     "@fontsource-variable/sofia-sans": "^6.0.0",
     "@fontsource-variable/sofia-sans-condensed": "^6.0.0",
+    "@tauri-apps/cli": "2.13.1",
     "esbuild": "^0.28.2",
     "typescript": "^7.1.2"
   }

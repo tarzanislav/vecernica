@@ -1,0 +1,134 @@
+# SPDX-License-Identifier: Apache-2.0
+name: Vydanie
+
+# Vydanie nevznikne bez súhlasu vlastníka.
+#
+# Nová verzia v 06-aplikacie/pocitac/Cargo.toml na vetve main: inštalátor sa zostaví, vyskúša a čaká
+# na schválenie v prostredí „vydanie“ (Review deployments → Approve). Až potom sa podpíše a zverejní.
+# Vetva skuska/* a ručné spustenie na inej vetve inštalátor iba zostavia a vyskúšajú.
+on:
+  push:
+    branches: [main, 'skuska/**']
+    paths: ['06-aplikacie/pocitac/Cargo.toml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vydanie-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  verzia:
+    name: Verzia
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      verzia: ${{ steps.v.outputs.verzia }}
+      zverejnit: ${{ steps.v.outputs.zverejnit }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VETVA: ${{ github.ref }}
+        run: |
+          v="$(sed -n '/^\[workspace.package\]/,/^\[/s/^version = "\([0-9.]*\)"$/\1/p' 06-aplikacie/pocitac/Cargo.toml)"
+          [[ "$v" =~ ^[0-9]{1,4}\.[0-9]{1,4}\.[0-9]{1,4}$ ]] || { echo "::error::Verzia nemá tvar 1.2.3."; exit 1; }
+          echo "verzia=$v" >> "$GITHUB_OUTPUT"
+          zverejnit=ano
+          if [ "$VETVA" != refs/heads/main ]; then
+            zverejnit=nie; echo "::notice::Iná vetva než main, nič sa nezverejní."
+          elif gh release view "v$v" >/dev/null 2>&1; then
+            zverejnit=nie; echo "::notice::Verzia $v je už vydaná."
+          else
+            grep -q "^## $v$" ZMENY.md || { echo "::error::V ZMENY.md chýba časť „## $v“."; exit 1; }
+            # Bez povinného schvaľovania by sa vydanie zverejnilo samo.
+            n="$(gh api "repos/$GH_REPO/environments/vydanie" --jq '[.protection_rules[]? | select(.type == "required_reviewers")] | length' 2>/dev/null || echo 0)"
+            [ "${n:-0}" != 0 ] || { zverejnit=nie; echo "::warning::Prostredie „vydanie“ nemá schvaľovanie, preto sa nič nezverejní."; }
+          fi
+          echo "zverejnit=$zverejnit" >> "$GITHUB_OUTPUT"
+
+  windows:
+    name: Inštalátor pre Windows
+    needs: verzia
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      VERZIA: ${{ needs.verzia.outputs.verzia }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm run typy
+      - run: npm test
+      - run: npm run zostav -- --bez-csp=10-vydania/vecernica-okno.html
+      - name: Testy v Ruste
+        working-directory: 06-aplikacie/pocitac
+        run: cargo test --locked --workspace
+      - run: npm run okno
+      - name: Pomenovanie
+        run: mkdir hotove && cp 06-aplikacie/pocitac/target/release/bundle/nsis/*-setup.exe "hotove/Vecernica-$VERZIA-windows-x64.exe"
+      - name: Skúška inštalácie, spustenia a obnovy
+        shell: pwsh
+        run: ./09-nastroje/skuska-instalacie.ps1 "hotove/Vecernica-$env:VERZIA-windows-x64.exe"
+      - name: Odtlačok inštalátora do súhrnu
+        run: (cd hotove && sha256sum ./*) | sed 's/^/    /' >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: obrazovka
+          path: obrazovka.png
+          if-no-files-found: ignore
+          retention-days: 7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: vydanie
+          path: hotove/
+          if-no-files-found: error
+          retention-days: 14
+
+  zverejnenie:
+    name: Podpis a zverejnenie (po schválení)
+    needs: [verzia, windows]
+    if: needs.verzia.outputs.zverejnit == 'ano'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Kľúč je iba v tomto prostredí a vydá ho až schválenie vlastníka.
+    environment: vydanie
+    permissions:
+      contents: write
+    env:
+      VERZIA: ${{ needs.verzia.outputs.verzia }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: vydanie
+          path: hotove
+      - name: Podpis
+        env:
+          PODPISOVY_KLUC: ${{ secrets.PODPISOVY_KLUC }}
+        run: node 09-nastroje/podpis-vydania.mjs hotove "$VERZIA"
+      - name: Zverejnenie
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          COMMIT: ${{ github.sha }}
+        run: |
+          awk -v n="## $VERZIA" '/^## / { nasa = ($0 == n); next } nasa' ZMENY.md > /tmp/zmeny.md
+          gh release create "v$VERZIA" hotove/* --target "$COMMIT" --title "Večernica $VERZIA" --notes-file /tmp/zmeny.md

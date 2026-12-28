@@ -4,7 +4,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import type { Program, Relacia } from '../index.ts';
 import * as jadro from '../index.ts';
-import { citajJsonProgramu, jsonProgramu, spojProgramy } from '../index.ts';
+import { citajJsonProgramu, jsonProgramu, obohat, pripojStarsie, spojProgramy } from '../index.ts';
 import { priecinok, vektory } from '../../09-nastroje/vektory.mjs';
 
 const M = 60_000;
@@ -21,6 +21,24 @@ test('spojenie zdrojov: prvý má prednosť, ďalší dopĺňa údaje, medzery a
   assert.deepEqual(v.relacie.map((r) => [r.stanica, r.nazov, r.od / M]), [['jedna.sk', 'Prvý', 0], ['jedna.sk', 'Druhý', 65], ['jedna.sk', 'Tretí', 120], ['dva', 'Iná stanica', 0]]);
   assert.deepEqual([v.relacie[0].opis, v.relacie[0].rok], ['Opis.', 1999]);
   assert.equal(A.relacie[0].opis, undefined, 'vstup sa nemení');
+});
+
+test('vlastný program sa obohatí: časy a názvy ostanú, cudzia stanica nepribudne, vzdialené dni sa nezmenia', () => {
+  const daleko = rel('jedna.sk', 9000, 9060, 'Prvý');
+  const v = obohat({ stanice: A.stanice, relacie: [...A.relacie, daleko] }, B);
+  assert.deepEqual(v.stanice, A.stanice);
+  assert.deepEqual(v.relacie.map((r) => [r.nazov, r.od / M, r.rok]).sort((a, b) => Number(a[1]) - Number(b[1])), [['Prvý', 0, 1999], ['Druhý', 65, undefined], ['Tretí', 120, undefined], ['Prvý', 9000, undefined]]);
+  assert.deepEqual(obohat(A, { stanice: [], relacie: [] }).relacie, A.relacie);
+});
+
+test('známa stanica sa spozná aj pod starým názvom, dve podobné stanice jedného zdroja ostanú dve', () => {
+  const moj: Program = { stanice: [{ id: '125', nazov: 'RTVS :24 HD', krajina: 'SK', poradie: 1 }, { id: '7', nazov: 'JOJ Svet CZ', krajina: 'CZ', poradie: 1 }, { id: '8', nazov: 'JOJ Svet SK', krajina: 'SK', poradie: 1 }], relacie: [rel('125', 0, 60, 'Správy'), rel('7', 0, 60, 'Prvý'), rel('8', 0, 60, 'Druhý')] };
+  const zoStranky: Program = { stanice: [{ id: 'stvr24', nazov: 'STVR 24', krajina: 'SK', poradie: 1 }], relacie: [rel('stvr24', 0, 60, 'Správy', { nazivo: true, odkaz: 'https://www.stvr.sk/x' })] };
+  const v = obohat(moj, zoStranky);
+  assert.deepEqual(v.relacie.map((r) => [r.stanica, r.nazov, r.nazivo, r.odkaz]), [['125', 'Správy', true, 'https://www.stvr.sk/x'], ['7', 'Prvý', undefined, undefined], ['8', 'Druhý', undefined, undefined]]);
+  // starý deň zo stránok sa pripojí k tej istej stanici
+  const stary = pripojStarsie(moj, { ...zoStranky, relacie: [rel('stvr24', -900, -840, 'Včerajšie správy')] }, -2000 * M);
+  assert.deepEqual(stary.relacie[0].stanica, '125');
 });
 
 test('neutrálny JSON prejde tam aj späť a chybné záznamy vynechá', () => {

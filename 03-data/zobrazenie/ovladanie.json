@@ -1,0 +1,132 @@
+{
+ "format": "ovladanie",
+ "verzia": 1,
+ "poznamka": "Mená klávesov sú hodnoty KeyboardEvent.key, kódy sú keyCode televízorov, ktoré meno neposielajú. Kto má iný ovládač, priradí svoje tlačidlá k akciám.",
+ "akcie": [
+  {
+   "akcia": "vlavo",
+   "klavesy": [ "ArrowLeft" ],
+   "co": "zameria najbližší prvok v tomto smere, vzory sú vo vektory/pohyb.json"
+  },
+  {
+   "akcia": "vpravo",
+   "klavesy": [ "ArrowRight" ],
+   "co": "zameria najbližší prvok v tomto smere, vzory sú vo vektory/pohyb.json"
+  },
+  {
+   "akcia": "hore",
+   "klavesy": [ "ArrowUp" ],
+   "co": "zameria najbližší prvok v tomto smere, vzory sú vo vektory/pohyb.json"
+  },
+  {
+   "akcia": "dole",
+   "klavesy": [ "ArrowDown" ],
+   "co": "zameria najbližší prvok v tomto smere, vzory sú vo vektory/pohyb.json"
+  },
+  {
+   "akcia": "ok",
+   "klavesy": [ "Enter", " " ],
+   "co": "otvorí zameraný prvok; pri zapnutom označovaní reláciu označí"
+  },
+  {
+   "akcia": "zavri",
+   "klavesy": [ "Escape" ],
+   "co": "zavrie okno; v poli s požiadavkou ju vymaže"
+  },
+  {
+   "akcia": "spat",
+   "klavesy": [ "GoBack", "BrowserBack", "XF86Back" ],
+   "kody": [ 461, 10009 ],
+   "co": "zavrie okno; bez okna zameria kartu práve otvoreného zobrazenia; druhé stlačenie nechá na zariadení"
+  },
+  {
+   "akcia": "oznac",
+   "klavesy": [ "o", "O", "ColorF2Yellow" ],
+   "kody": [ 405 ],
+   "ovladac": "žlté tlačidlo",
+   "co": "označí zameranú reláciu alebo označenie zruší; mimo relácie otvorí okno označených"
+  },
+  {
+   "akcia": "poziadavka",
+   "klavesy": [ "/" ],
+   "co": "prejde do poľa s požiadavkou"
+  },
+  {
+   "akcia": "zobrazenie",
+   "klavesy": [ "0" ],
+   "zobrazenie": "domov",
+   "co": "otvorí domovskú stránku"
+  },
+  {
+   "akcia": "zobrazenie",
+   "klavesy": [ "1" ],
+   "zobrazenie": "teraz",
+   "co": "otvorí zobrazenie"
+  },
+  {
+   "akcia": "zobrazenie",
+   "klavesy": [ "2" ],
+   "zobrazenie": "sosovka",
+   "co": "otvorí zobrazenie"
+  },
+  {
+   "akcia": "zobrazenie",
+   "klavesy": [ "3" ],
+   "zobrazenie": "stlpce",
+   "co": "otvorí zobrazenie"
+  },
+  {
+   "akcia": "zobrazenie",
+   "klavesy": [ "4" ],
+   "zobrazenie": "temy",
+   "co": "otvorí zobrazenie"
+  },
+  {
+   "akcia": "zobrazenie",
+   "klavesy": [ "5" ],
+   "zobrazenie": "zoznam",
+   "co": "otvorí zobrazenie"
+  },
+  {
+   "akcia": "zobrazenie",
+   "klavesy": [ "6" ],
+   "zobrazenie": "vecer",
+   "co": "otvorí zobrazenie"
+  }
+ ],
+ "pravidla": [
+  {
+   "kde": "po otvorení zobrazenia",
+   "co": "zameria sa relácia, ktorá práve beží na prvej stanici; v ostatných zobrazeniach prvá relácia"
+  },
+  {
+   "kde": "sosovka",
+   "smer": "vlavo, vpravo",
+   "co": "predošlá alebo ďalšia relácia tej istej stanice; za okrajom sa posunie čas tak, aby bola uprostred"
+  },
+  {
+   "kde": "sosovka",
+   "smer": "hore, dole",
+   "co": "relácia na susednej stanici, ktorá beží v tom istom čase; stanica bez programu sa preskočí"
+  },
+  {
+   "kde": "sosovka, časová os",
+   "smer": "vlavo, vpravo",
+   "minut": 60,
+   "co": "posunie čas"
+  },
+  {
+   "kde": "pole s textom",
+   "smer": "vlavo, vpravo",
+   "co": "pohyb v texte; na začiatku a na konci textu sa z poľa odíde"
+  },
+  {
+   "kde": "otvorené okno",
+   "co": "pohyb ostáva v okne; po zavretí sa zameria prvok, z ktorého sa okno otvorilo"
+  },
+  {
+   "kde": "označovanie",
+   "co": "posuvníky a tlačidlá sú v riadku nad programom; z programu otvorí okno označených žlté tlačidlo stlačené mimo relácie"
+  }
+ ]
+}

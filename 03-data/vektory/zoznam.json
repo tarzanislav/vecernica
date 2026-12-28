@@ -1,0 +1,24 @@
+{
+ "format": "skusobne-vzory",
+ "verzia": 2,
+ "doplnok": 0,
+ "poznamka": "Odtlačky súborov sú SHA-256. Pravidlo verzií je v 03-data/ROZHRANIE.md.",
+ "subory": {
+  "program.json": "bd5b828cd82fdec93a89bc7d3fadee6ecc4b737b5eb5deccac9cb56974d0dc6c",
+  "poziadavky.json": "7f99690ea03e8e14361585d20113fc508980d4fa2d974f53d3da4dd9cc47c4f9",
+  "parovanie.json": "acac583046b7efdcb3751919ec106371b0429ae8a5904b84a86e017bb83e5aeb",
+  "vecer.json": "006c90f11cead4ed8a061df3a373f6350667fc0d324ec89f8a5c1cb0599a1f65",
+  "temy.json": "e21cb156569b8a7ddbb9c9fb3ae669cf7cd8c19540a7e8fd0d632f11189b0696",
+  "jedalnicek.json": "9f70c6532585fc06273d6a285ac678cc6a3dec0f04be3be9c65152e0368391e7",
+  "texty.json": "81fcda1e3c702d12183378d814a261ddce5178f3cfda69cfbc22adb02638d728",
+  "velky-program.json": "56f40b53e58002fea777195729d1638a1457161775f9a70cf86138630ee242ef",
+  "velky-vysledky.json": "b3ca9c3d2939f75ffc00ec3d6724452a921c86da951b909231f79d8b1c0deec0",
+  "parovanie-stanic.json": "f7bc7e2f480526941656d3c54e9e2ef4b04c0ab4aa38174e8d4798e0fe3d9687",
+  "vyber.json": "7a13bdce8127d42d64d9956a0e1e23d08820b97a0288c9cce493999afa9ea83d",
+  "vahy.json": "7e366c5df934943f110fdbff1a3da2d330e624019f71d503044d1532c5297acc",
+  "plagaty.json": "7daa0bb5245e2d862c49948d48fda3a1b4292b1959e60581a39072bfc91e6650",
+  "pohyb.json": "10e8b2dff30169a8fdeae1ba6658c2fd6876a5816d90853d7f6c3387f79c9920",
+  "reklamy.json": "3357930b2b036cb1d585aa496299315261c5e16dc23de5e8e4915cb27d671066",
+  "casova-os.json": "96ef656e7a334693377b15e6efa17a7ce83a60607c13181b56af0dd6bba3f9bd"
+ }
+}

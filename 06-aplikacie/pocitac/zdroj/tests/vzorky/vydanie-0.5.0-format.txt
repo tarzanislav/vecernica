@@ -1,0 +1,17 @@
+podpis 7e87dd76e752b3c5e36cf8ae1e198911209157cf52938e5da0973af95bee3ecf 6dacdde03a04f2e41dfa908654c65ae3c44cd74f8644a55f99fb00180df99c4f00fdfb34c81a6480ed2caad48b1b1407e152a11e5b4bbff01bfecb8b4fec6371
+
+{
+ "format": 2,
+ "druh": "vecernica-vydanie",
+ "vydane": "2026-12-26",
+ "verzia": "0.5.0",
+ "nieco": 1,
+ "subory": [
+  {
+   "nazov": "Vecernica-0.5.0-windows-x64.exe",
+   "zariadenie": "windows-x64",
+   "velkost": 29,
+   "sha256": "15d478c17bdf4a8340cdf6b4e168461cd4bfb70f3204f5b5e6dc41a4b376074c"
+  }
+ ]
+}

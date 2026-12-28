@@ -3,6 +3,7 @@ import type { Relacia } from '../../../03-data/schema/program.ts';
 import { CHODY, hhmm, kalendar, klucTitulu, pozvanka, zlozJedalnicek } from '../../../04-jadro/index.ts';
 import type { Chod, Jedlo } from '../../../04-jadro/index.ts';
 import { h, oznam, ulozSubor, znacka } from '../prvky/html.ts';
+import { ikona, kresbaChodu, prazdnyStav } from '../prvky/kresba.ts';
 import { cislo, denSlovom, jeChcene, jeVidene, minuty, popisPreCitacku, trvanie } from '../prvky/spolocne.ts';
 import { nazovStanice, p, polnocDna, sitoObdobia, uloz, volby } from '../stav.ts';
 import { vecer } from './ostatne.ts';
@@ -37,10 +38,11 @@ export function jedalnicek(): HTMLElement {
     if (nahrada) { p.vynechane.delete(nahrada.id); p.pripnute.add(nahrada.id); }
     prekresli(e);
   };
+  const sKresbou = !tyzden && CHODY.every((c) => kresbaChodu(c.id));
   const jedlo = (x: Jedlo) => {
     const r = x.relacia;
     return h('li', { class: `jedlo${r ? '' : ' volny'}`, 'data-druh': r?.druh },
-      h('span', { class: 'chod' }, nazovChodu(x.chod)),
+      h('span', { class: 'chod' }, sKresbou && kresbaChodu(x.chod), nazovChodu(x.chod)),
       r ? h('button', { class: 'jedloHlavne', 'data-relacia': r.id, 'aria-label': `${nazovChodu(x.chod)}: ${popisPreCitacku(r)}` }, h('b', {}, r.nazov),
         h('span', { class: 'kde' }, znacka(r.druh), kde(r)), !tyzden && h('small', {}, [trvanie(minuty(r)), r.rok, r.hodnotenie !== undefined && cislo(r.hodnotenie)].filter(Boolean).join(' · '))) : null,
       h('p', { class: 'preco' }, x.preco),
@@ -58,13 +60,13 @@ export function jedalnicek(): HTMLElement {
     h('div', { class: 'ovladanieTem dvojradie' }, rozsahy, vyberChodov),
     p.vynechane.size > 0 && h('p', { class: 'pozn' }, h('button', { class: 'odkaz', onclick: (e: Event) => { p.vynechane.clear(); p.pripnute.clear(); prekresli(e); } }, 'Vrátiť pôvodný výber')),
     vsetko.length ? h('div', { class: tyzden ? 'tyzden' : 'denne' }, plan.map((d, i) => h('article', { class: 'listok' }, h('h2', {}, denSlovom(polnocDna(dni[i]) + 43_200_000)), h('ol', {}, d.filter((x) => x.relacia || polnocDna(dni[i]) + CHODY.find((c) => c.id === x.chod)!.do * 60_000 > p.teraz).map(jedlo)))))
-      : h('p', { class: 'prazdne' }, 'Na tento čas sa nič nenašlo. Skús inú požiadavku alebo iný deň.'),
+      : prazdnyStav('Na tento čas sa nič nenašlo. Skús inú požiadavku alebo iný deň.', 'prazdny-stol'),
     vsetko.length > 0 && h('div', { class: 'volba' },
-      h('button', { class: 'tl hlavne', onclick: () => ulozSubor(tyzden ? 'jedalnicek-tyzden.ics' : 'jedalnicek.ics', kalendar(vsetko, nazovStanice, Date.now()), 'text/calendar') }, 'Do kalendára'),
+      h('button', { class: 'tl hlavne', onclick: () => ulozSubor(tyzden ? 'jedalnicek-tyzden.ics' : 'jedalnicek.ics', kalendar(vsetko, nazovStanice, Date.now()), 'text/calendar') }, ikona('kalendar'), 'Do kalendára'),
       h('button', { class: 'tl', onclick: async () => {
         const text = plan.map((d) => pozvanka(d.map((x) => x.relacia).filter((r): r is Relacia => !!r), nazovStanice, 'TV jedálniček')).filter(Boolean).join('\n\n');
         try { await navigator.clipboard.writeText(text); oznam('Jedálniček je skopírovaný. Vlož ho do správy.'); } catch { oznam('Kopírovanie sa nepodarilo.'); }
       } }, 'Kopírovať'),
-      !('vecernicaUloz' in window) && h('button', { class: 'tl', onclick: () => print() }, 'Vytlačiť')),
+      !('vecernicaUloz' in window) && h('button', { class: 'tl', onclick: () => print() }, ikona('vytlacit-program-na-stenu'), 'Vytlačiť')),
     h('p', { class: 'pozn' }, p.rozbor.prazdny ? 'Vyberá zo všetkých staníc podľa hodnotenia, času, tvojich zoznamov a pestrosti. Chuť mu povieš hore, napríklad „komédia alebo krimi, bez hororu“.' : 'Vyberá iba z toho, čo vyhovuje požiadavke.'));
 }

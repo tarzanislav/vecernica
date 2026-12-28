@@ -9,7 +9,8 @@ const SLOVA = 'Tajomstvo Návrat Posledný Zlatá Modrá Čierny Dom Rieka Hora 
 const MENA = 'Ján Mária Zuzana Jiří Věra Ondřej Ľubomír Żaneta László Jürgen'.split(' ');
 const PRIEZVISKA = 'Vymyslený Kováč Svoboda Dvořák Němec Hájek Szabó Müller'.split(' ');
 const ZANRE = ['krimi', 'komedia', 'drama', 'scifi', 'horor', 'triler', 'akcny', 'romanticky', 'animovany', 'historicky', 'biografia', 'umenie', 'rozpravka', 'priroda', 'cestopis'];
-const STANICE = [['javor', 'Javor', 'SK'], ['vltava', 'Vltava', 'CZ'], ['kino', 'Kinosál', 'CZ'], ['dvoj', 'Dvojka', 'SK'], ['jedn', 'Jednotka', 'SK'], ['art', 'Klub Art', 'CZ'], ['k7', 'Kanál 7', 'SK'], ['sova', 'SOVA', 'SK']];
+/** Vymyslené mená. Vzory si berú aj iné projekty, preto v nich nesmie byť meno skutočnej stanice (stráži to test). */
+const STANICE = [['javor', 'Javor', 'SK'], ['dolina', 'Dolina', 'CZ'], ['kino', 'Kinosál', 'CZ'], ['cajka', 'Čajka', 'SK'], ['lipka', 'Lipka', 'SK'], ['art', 'Klub Art', 'CZ'], ['breza', 'Breza 7', 'SK'], ['sova', 'SOVA', 'SK']];
 const KRAJINY = [['SK'], ['CZ'], ['CS'], ['US'], ['GB', 'US'], ['CZ', 'SK'], ['FR'], ['CS']];
 /** Hranice častí dňa: relácia, ktorá sa začne presne na nich, odhalí chybu o minútu. */
 const HRANY = [300, 540, 720, 1080, 1200, 1320, 1440];
@@ -45,10 +46,10 @@ export function velkyProgram(seed = 20270327) {
     }
   }
   const tituly = [...new Set(relacie.map(klucTitulu))], casti = [...new Set(relacie.map(klucCasti).filter(Boolean))];
-  return { stanice, relacie, kontext: { teraz, polnoc, videne: [...tituly.filter((_, i) => i % 13 === 0), ...casti.filter((_, i) => i % 5 === 0)], chcem: tituly.filter((_, i) => i % 17 === 1), oblubeneStanice: ['vltava', 'sova'] } };
+  return { stanice, relacie, kontext: { teraz, polnoc, videne: [...tituly.filter((_, i) => i % 13 === 0), ...casti.filter((_, i) => i % 5 === 0)], chcem: tituly.filter((_, i) => i % 17 === 1), oblubeneStanice: ['dolina', 'sova'] } };
 }
 
-export const VETY = ['', 'film', 'film nad 7', 'film po 20:00 nad 8', 'film o 20:15', 'čo ide o 20:30', 'teraz', 'o 2 hodiny', 'bez hororu a krimi', 'krimi alebo komédia', 'na Dvojke alebo Jednotke', 'film bez Dvojky', 'okrem Javora a Vltavy',
+export const VETY = ['', 'film', 'film nad 7', 'film po 20:00 nad 8', 'film o 20:15', 'čo ide o 20:30', 'teraz', 'o 2 hodiny', 'bez hororu a krimi', 'krimi alebo komédia', 'na Čajke alebo Lipke', 'film bez Čajky', 'okrem Javora a Doliny',
   'nevidené', 'nevidené seriály', 'chcem vidieť', 'moje stanice', 'premiéra', 'bez titulkov', 'naživo', 's audiokomentárom', 'bez reklám', 'film do 22:00', 'film do 21:55', 'film do polnoci', 'pred deviatou ráno', 'pred 9:00', 'film pred 18:00', 'film ktorý ide o 21:30', 'seriál beží o 18:00', 'po polnoci', 'film do 100 minút', 'film dlhší ako 2 hodiny', 'celovečerný film',
   '90. roky', 'film starší ako 1990', 'od roku 2000', 'do roku 1989', 'dnes', 'zajtra', 'včera', 'zajtra a pozajtra', 'včera večer film', 'zajtra ráno', 'zajtra večer', 'zajtra po 20:00', 'v nedeľu film', 'cez víkend večer', 'v pondelok', '28. 3.', '28. marca film',
   'ráno', 'dopoludnia', 'popoludní', 'večer', 'neskoro večer', 'v noci', 'ráno alebo večer', 'dopoludnia alebo v noci', 'o pol ôsmej', 'po pol deviatej', 'medzi 18 a 20', 'slovenský film', 'český film', 'československá komédia', 'československý film do roku 1989', 'iba seriály', 'iba filmy večer',

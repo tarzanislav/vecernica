@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { ChybaZdroja, citajUlozeneZoznamy, zoznamSaNezmenil } from '../../../04-jadro/index.ts';
 import type { NacitanyZoznam, ZoznamHistry } from '../../../04-jadro/index.ts';
-import { most } from '../most.ts';
+import { aplikacia, most } from '../most.ts';
 import { nastavZoznamy, p, volby, zabudniUkazkove } from '../stav.ts';
 import { trezor } from '../trezor.ts';
 import type { MojZoznam, Uloha } from '../trezor.ts';
@@ -92,12 +92,12 @@ export function mojeZoznamy(zmena: () => void): void {
 
   const obsah = h('div', { hidden: !volby.zoznamyHistry });
   okno('zoznamy', 'Zoznamy z Histry', h('h2', {}, 'Zoznamy z Histry'),
-    h('p', {}, 'Tituly z tvojich zoznamov sa samy nájdu v programe. Doplní sa k nim odkaz do Histry, rok, hodnotenie a dĺžka. Z Histry sa iba číta a zoznamy ostávajú v tomto zariadení.'),
+    h('p', {}, 'Tituly z tvojich zoznamov sa samy nájdu v programe. Doplní sa k nim odkaz do Histry, rok, hodnotenie a dĺžka. Načítanie v Histre nič nemení a zoznamy ostávajú v tomto zariadení.'),
     prepinacZoznamov(() => { zmena(); obsah.hidden = !volby.zoznamyHistry; kresli(); }), obsah);
   vymen(obsah,
     h('div', { class: 'vklad' }, most.histra && h('button', { class: 'tl hlavne', onclick: nacitajPrehlad }, 'Načítať z Histry'),
       h('label', { for: 'histra-subor', class: `tl${most.histra ? '' : ' hlavne'}` }, 'Otvoriť uložené zoznamy'), subor, h('span', {}, 'súbor JSON')),
-    !most.histra && h('p', { class: 'pozn' }, 'Priame načítanie z Histry funguje po spustení cez spusti.cmd s tvojím tokenom.'),
+    !most.histra && h('p', { class: 'pozn' }, aplikacia ? 'Ak chceš načítať zoznamy priamo, pripoj Histru v Nastaveniach.' : 'Priame načítanie z Histry funguje po spustení cez spusti.cmd s tvojím tokenom.'),
     stav, ponuka, plocha);
   kresli();
 }

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { Program, Relacia, Stanica, Titul } from '../../03-data/schema/program.ts';
 import { klucNazvu } from './hladanie/text.ts';
+import { jeIdStanice, rozpoznajStanicu } from './program/stanice.ts';
 
 /**
  * Prípojky: jediné miesto, kde sa jadro stretáva s okolím. Jadro nevie, kto
@@ -31,9 +32,20 @@ export interface OdberatelProgramu<Vysledok> {
 
 // ---------- spojenie viacerých zdrojov ----------
 
+/** Trvalé označenie doplní aj staniciam zo staršieho uloženého programu. */
+export const sOznacenim = (s: Stanica): Stanica => {
+  if (s.idStanice || s.ukazka) return s;
+  const id = rozpoznajStanicu({ nazov: s.nazov, tvgId: s.id })?.id;
+  return id ? { ...s, idStanice: id } : s;
+};
+
 export const klucStanice = (s: Stanica) => s.id.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
-export const klucMena = (s: Stanica) => `${klucNazvu(s.nazov).replace(/\b(f?hd|uhd|4k|sd|hevc)\b/g, '').replace(/\s+/g, ' ').trim()}|${s.krajina ?? ''}`;
-const DOPLNKY = ['krajiny', 'povodny', 'podnazov', 'rok', 'opis', 'ludia', 'hodnotenie', 'dlzkaFilmu', 'seria', 'cast', 'premiera', 'nazivo', 'titulky', 'audiokomentar', 'tmdb', 'imdb'] as const;
+export function klucMena(s: Stanica): string {
+  // Známa stanica sa spozná aj pod iným názvom, napríklad po premenovaní.
+  const znama = rozpoznajStanicu({ nazov: s.nazov, tvgId: s.id })?.id;
+  return znama ? znama : `${klucNazvu(s.nazov).replace(/\b(f?hd|uhd|4k|sd|hevc)\b/g, '').replace(/\s+/g, ' ').trim()}|${s.krajina ?? ''}`;
+}
+const DOPLNKY = ['krajiny', 'povodny', 'podnazov', 'rok', 'opis', 'ludia', 'hodnotenie', 'dlzkaFilmu', 'seria', 'cast', 'premiera', 'nazivo', 'titulky', 'audiokomentar', 'tmdb', 'imdb', 'odkaz'] as const;
 
 /**
  * Spojí programy z viacerých zdrojov do jedného. Prvý zdroj má prednosť:
@@ -46,14 +58,17 @@ export function spojProgramy(programy: Program[]): Program {
   const rozvrh = new Map<string, Relacia[]>();
   for (const p of programy) {
     const preloz = new Map<string, string>();
+    // Dve stanice toho istého zdroja sú vždy dve, aj keď sa volajú podobne. Kľúče preto pribudnú až potom.
+    const pribudli: [string, string][] = [];
     for (const s of p.stanice) {
       const kluce = [`id:${klucStanice(s)}`, `meno:${klucMena(s)}`];
       const znama = kluce.map((k) => poznane.get(k)).find((x) => x !== undefined);
       const id = znama ?? s.id;
       if (znama === undefined) { stanice.push(s); rozvrh.set(id, []); }
-      for (const k of kluce) if (!poznane.has(k)) poznane.set(k, id);
+      for (const k of kluce) pribudli.push([k, id]);
       preloz.set(s.id, id);
     }
+    for (const [k, id] of pribudli) if (!poznane.has(k)) poznane.set(k, id);
     const nove = new Map<string, Relacia[]>();
     for (const r of p.relacie) {
       const id = preloz.get(r.stanica);
@@ -88,6 +103,21 @@ export function spojProgramy(programy: Program[]): Program {
   return { stanice, relacie: stanice.flatMap((s) => rozvrh.get(s.id)!) };
 }
 
+/**
+ * Vlastný program diváka doplní z iného zdroja: ľudí, premiéry, odkazy a chýbajúce časy.
+ * Časy a názvy ostanú jeho a stanica, ktorú nemá, sa nepridá.
+ */
+export function obohat(zaklad: Program, doplnok: Program): Program {
+  let od = Infinity, koniec = -Infinity;
+  for (const r of doplnok.relacie) { if (r.od < od) od = r.od; if (r.do > koniec) koniec = r.do; }
+  // Spájajú sa iba dni, ktoré doplnok má; zvyšok veľkého programu sa neprechádza.
+  const dnu: Relacia[] = [], mimo: Relacia[] = [];
+  for (const r of zaklad.relacie) (r.do > od && r.od < koniec ? dnu : mimo).push(r);
+  const nase = new Set(zaklad.stanice.map((s) => s.id));
+  const v = spojProgramy([{ stanice: zaklad.stanice, relacie: dnu }, doplnok]);
+  return { stanice: zaklad.stanice, relacie: [...mimo, ...v.relacie.filter((r) => nase.has(r.stanica))] };
+}
+
 // ---------- neutrálny formát pre iné programy ----------
 
 export const FORMAT = 'program-stanic';
@@ -97,7 +127,7 @@ export const VERZIA = 1;
 export const jsonProgramu: OdberatelProgramu<string> = {
   id: 'json',
   zapis: (p) => JSON.stringify({
-    format: FORMAT, verzia: VERZIA, stanice: p.stanice,
+    format: FORMAT, verzia: VERZIA, stanice: p.stanice.map(sOznacenim),
     relacie: p.relacie.map((r) => ({ ...r, od: Math.round(r.od / 1000), do: Math.round(r.do / 1000) })),
   }),
 };
@@ -115,7 +145,7 @@ export function citajJsonProgramu(text: string): { program: Program; vynechane: 
   for (const x of Array.isArray(o.stanice) ? o.stanice as Record<string, unknown>[] : []) {
     if (!jeText(x?.id) || !jeText(x.nazov)) { vynechane++; continue; }
     const poradie = [1, 2, 3, 4].includes(x.poradie as number) ? x.poradie as Stanica['poradie'] : 4;
-    stanice.push({ id: x.id, nazov: x.nazov, poradie, ...(jeText(x.krajina) ? { krajina: x.krajina } : {}) });
+    stanice.push({ id: x.id, nazov: x.nazov, poradie, ...(jeText(x.krajina) ? { krajina: x.krajina } : {}), ...(jeIdStanice(x.idStanice) ? { idStanice: x.idStanice } : {}) });
   }
   const ids = new Set(stanice.map((s) => s.id));
   const relacie: Relacia[] = [];

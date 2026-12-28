@@ -6,9 +6,14 @@ export const hhmm = (t: number) => { const d = new Date(t); return `${d.getHours
 
 /** Text pozvánky na spoločný večer, na vloženie do správy. */
 export function pozvanka(relacie: Relacia[], nazovStanice: (id: string) => string, nadpis = 'Televízny večer'): string {
-  if (!relacie.length) return '';
-  const den = new Date(relacie[0].od).toLocaleDateString('sk-SK', { weekday: 'long', day: 'numeric', month: 'long' });
-  return [`${nadpis}, ${den}:`, ...relacie.map((r) => `${hhmm(r.od)} ${r.nazov} (${nazovStanice(r.stanica)}, do ${hhmm(r.do)})`)].join('\n');
+  const dni = new Map<string, string[]>();
+  for (const r of relacie) {
+    const den = new Date(r.od).toLocaleDateString('sk-SK', { weekday: 'long', day: 'numeric', month: 'long' });
+    dni.set(den, [...(dni.get(den) ?? []), `${hhmm(r.od)} ${r.nazov} (${nazovStanice(r.stanica)}, do ${hhmm(r.do)})`]);
+  }
+  // Pokračovanie po polnoci ostáva pri tom istom večere, viac ako dva dni sa rozdelia.
+  if (dni.size < 2 || relacie[relacie.length - 1].od - relacie[0].od < 12 * 3_600_000) return dni.size ? [`${nadpis}, ${[...dni.keys()][0]}:`, ...[...dni.values()].flat()].join('\n') : '';
+  return [`${nadpis}:`, ...[...dni].map(([den, z]) => [`${den}:`, ...z].join('\n'))].join('\n\n');
 }
 
 /** Kalendár vo formáte iCalendar (RFC 5545) s pripomienkou desať minút vopred. */

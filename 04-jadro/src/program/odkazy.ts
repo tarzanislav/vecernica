@@ -8,6 +8,7 @@ import { hladkaj } from '../hladanie/text.ts';
  * známych stránok s bezpečne zapísanými hodnotami.
  */
 export interface Odkaz { adresa: string; presny: boolean }
+export const DATABAZY = [{ nazov: 'Histra', adresa: 'https://histra.net/' }, { nazov: 'TMDB', adresa: 'https://www.themoviedb.org/' }, { nazov: 'IMDb', adresa: 'https://www.imdb.com/' }, { nazov: 'ČSFD', adresa: 'https://www.csfd.cz/' }];
 
 export const jeSerial = (r: Relacia) => (r.tmdb ? r.tmdb.startsWith('tv/') : r.druh === 'serial');
 const meno = (r: Relacia) => r.povodny ?? r.nazov;

@@ -6,6 +6,7 @@
 <!--CSP-->
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Večernica</title>
+<!--IKONA-->
 <meta name="description" content="Osobný TV program, v ktorom sa vyberá bežnou vetou.">
 <style>/*STYL*/</style>
 </head>
@@ -13,23 +14,24 @@
 <header class="pas">
   <div class="okraj">
     <div class="vrch">
-      <h1 class="znak"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M16 0c.9 9.2 2.6 13 16 16-13.4 3-15.1 6.8-16 16-.9-9.2-2.6-13-16-16C13.4 13 15.1 9.2 16 0z"/></svg>Večernica</h1>
+      <h1 class="znak"><button id="znak" aria-label="Večernica, domovská stránka"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M16 0c.9 9.2 2.6 13 16 16-13.4 3-15.1 6.8-16 16-.9-9.2-2.6-13-16-16C13.4 13 15.1 9.2 16 0z"/></svg>Večernica</button></h1>
       <nav id="pohlady" aria-label="Zobrazenia">
-        <button data-pohlad="teraz">Teraz</button><button data-pohlad="sosovka">Prehľad</button><button data-pohlad="stlpce">Stĺpce</button><button data-pohlad="temy">Témy</button><button data-pohlad="zoznam">Zoznam</button><button data-pohlad="vecer">Jedálniček</button>
+        <button data-pohlad="domov">Domov</button><button data-pohlad="teraz">Teraz</button><button data-pohlad="sosovka">Prehľad</button><button data-pohlad="stlpce">Stĺpce</button><button data-pohlad="temy">Témy</button><button data-pohlad="zoznam">Zoznam</button><button data-pohlad="vecer">Jedálniček</button>
       </nav>
       <div class="nastroje"><button id="otvor-epg">Moje EPG</button><button id="otvor-zoznamy">Histra</button><button id="otvor-vzhlad">Nastavenia</button></div>
     </div>
-    <div class="pole"><textarea id="poziadavka" rows="1" spellcheck="false" autocomplete="off" aria-label="Požiadavka na program" placeholder="Na čo máš chuť?"></textarea><span id="pocet" role="status"></span></div>
+    <div class="pole"><textarea id="poziadavka" rows="1" spellcheck="false" autocomplete="off" aria-label="Požiadavka na program" placeholder="Na čo máš chuť? Napríklad krimi po 20:00"></textarea><span id="pocet" role="status"></span></div>
     <div id="stitky" aria-label="Rozpoznané časti požiadavky"></div>
   </div>
 </header>
 <main class="okraj">
-  <div class="lista"><div id="dni" class="prepinac" role="group" aria-label="Deň"></div><div id="skupiny" class="prepinac" role="group" aria-label="Skupina staníc"></div><button id="len" class="tl" hidden>Len zhody</button><p id="radar" hidden></p></div>
+  <div class="lista prva"><div id="dni" class="prepinac" role="group" aria-label="Deň"></div><div id="znacenie" role="group" aria-label="Označovanie relácií"></div></div>
+  <div class="lista druha"><div id="skupiny" class="prepinac" role="group" aria-label="Skupina staníc"></div><button id="len" class="tl" hidden>Len zhody</button><p id="radar" hidden></p></div>
   <div id="plocha"></div>
 </main>
 <footer class="pata okraj">
-  <p>Klávesy: <kbd>/</kbd> požiadavka, <kbd>1</kbd> až <kbd>6</kbd> zobrazenia, šípky a Enter pohyb v programe. V Prehľade ťahaj časovú os.</p>
-  <p>Ukážka má vymyslené stanice a časy, tituly sú skutočné, hodnotenia vymyslené. Vlastný program otvoríš cez Moje EPG.</p>
+  <p>Klávesy: <kbd>/</kbd> požiadavka, <kbd>0</kbd> domov, <kbd>1</kbd> až <kbd>6</kbd> zobrazenia, šípky a Enter pohyb v programe, <kbd>O</kbd> označí reláciu. V Prehľade ťahaj časovú os.</p>
+  <p id="o-ukazke">Ukážka má vymyslené stanice a časy, tituly sú skutočné, hodnotenia vymyslené. Vlastný program otvoríš cez Moje EPG.</p>
 </footer>
 <div id="oznam" role="status" aria-live="polite"></div>
 <script>/*KOD*/</script>

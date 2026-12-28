@@ -10,23 +10,25 @@
 [data-tema='more']      { --h: 232; --c: .017; --ha: 225; --ca: .14;  --hb: 190; }
 [data-tema='levandula'] { --h: 302; --c: .016; --ha: 300; --ca: .13;  --hb: 350; }
 [data-tema='grafit']    { --h: 260; --c: 0;    --ha: 266; --ca: .15;  --hb: 266; }
+[data-tema='rukopis'] { --h: 80; --c: .03; --ha: 30; --ca: .165; --hb: 84; }
+[data-tema='renesancia'] { --h: 60; --c: .016; --ha: 34; --ca: .115; --hb: 74; }
 
 :root {
   color-scheme: light;
   --bg: oklch(100% 0 0); --plocha: oklch(97.2% calc(var(--c) * .6) var(--h)); --vyssie: oklch(100% 0 0);
   --ciara: oklch(89% calc(var(--c) * 1.3) var(--h)); --text: oklch(24% calc(var(--c) * 2.2) var(--h));
-  --text2: oklch(47% calc(var(--c) * 1.8) var(--h));
+  --text2: oklch(43.5% calc(var(--c) * 1.8) var(--h));
   --akcent: oklch(54% var(--ca) var(--ha)); --naAkcente: oklch(100% 0 0);
   --akcentText: oklch(48% var(--ca) var(--ha)); --akcentPlocha: oklch(94% calc(var(--ca) * .3) var(--ha));
   --pas: oklch(31% calc(var(--c) * 3.4) var(--h)); --naPase: oklch(98% .005 var(--h)); --pas2: oklch(38% calc(var(--c) * 3.4) var(--h));
   --hviezda: oklch(88% .11 var(--hb));
-  --dL: 90.5%; --dC: .055; --dLt: 27%;
+  --zvolene: oklch(31% calc(var(--c) * 3.4) var(--h)); --naZvolenom: oklch(98% .005 var(--h)); --den: 1;
   --naHviezde: oklch(26% .05 var(--hb)); --tien: oklch(15% .03 var(--h) / .55); --zaves: oklch(18% .03 var(--h) / .5);
 }
 /* Farby odvodené z predošlých. */
 :root {
-  --pasCiara: color-mix(in oklab, var(--naPase) 45%, transparent); --pasNapoveda: color-mix(in oklab, var(--naPase) 62%, var(--pas)); --pas3: color-mix(in oklab, var(--pas2) 80%, var(--naPase));
-  --jemna: color-mix(in oklab, var(--text) 16%, transparent); --jemnejsia: color-mix(in oklab, var(--text) 7%, transparent);
+  --pasCiara: color-mix(in oklab, var(--naPase) 45%, transparent); --pasNapoveda: color-mix(in oklab, var(--naPase) 84%, var(--pas)); --pas3: color-mix(in oklab, var(--pas2) 80%, var(--naPase));
+  --k3s: color-mix(in oklab, var(--akcent) 34%, var(--bg)); --jemna: color-mix(in oklab, var(--text) 16%, transparent); --jemnejsia: color-mix(in oklab, var(--text) 7%, transparent); --pasHodin: color-mix(in oklab, var(--text) 3%, transparent);
 }
 @media (prefers-color-scheme: dark) { :root:not([data-svetlo='den']):not([data-theme='light']) {
   color-scheme: dark;
@@ -34,7 +36,7 @@
   --ciara: oklch(33% calc(var(--c) * 1.8) var(--h)); --text: oklch(95% calc(var(--c) * .6) var(--h)); --text2: oklch(75% calc(var(--c) * 1.2) var(--h));
   --akcent: oklch(72% var(--ca) var(--ha)); --naAkcente: oklch(18% .03 var(--ha)); --akcentText: oklch(78% calc(var(--ca) * .85) var(--ha)); --akcentPlocha: oklch(31% calc(var(--ca) * .4) var(--ha));
   --pas: oklch(26% calc(var(--c) * 2.8) var(--h)); --pas2: oklch(34% calc(var(--c) * 2.8) var(--h));
-  --dL: 37%; --dC: .06; --dLt: 96%;
+  --zvolene: oklch(92% calc(var(--c) * .6) var(--h)); --naZvolenom: oklch(20% calc(var(--c) * 1.8) var(--h)); --den: 0;
 } }
 :root[data-svetlo='noc'], :root[data-theme='dark']:not([data-svetlo='den']) {
   color-scheme: dark;
@@ -42,9 +44,72 @@
   --ciara: oklch(33% calc(var(--c) * 1.8) var(--h)); --text: oklch(95% calc(var(--c) * .6) var(--h)); --text2: oklch(75% calc(var(--c) * 1.2) var(--h));
   --akcent: oklch(72% var(--ca) var(--ha)); --naAkcente: oklch(18% .03 var(--ha)); --akcentText: oklch(78% calc(var(--ca) * .85) var(--ha)); --akcentPlocha: oklch(31% calc(var(--ca) * .4) var(--ha));
   --pas: oklch(26% calc(var(--c) * 2.8) var(--h)); --pas2: oklch(34% calc(var(--c) * 2.8) var(--h));
-  --dL: 37%; --dC: .06; --dLt: 96%;
+  --zvolene: oklch(92% calc(var(--c) * .6) var(--h)); --naZvolenom: oklch(20% calc(var(--c) * 1.8) var(--h)); --den: 0;
 }
-/* Druh relácie: farba aj tvar značky, takže ho rozozná aj farboslepý človek. */
-[data-druh] { --d: oklch(var(--dL) var(--dC) var(--o)); --dt: oklch(var(--dLt) .03 var(--o)); }
-[data-druh='film'] { --o: 35; } [data-druh='serial'] { --o: 250; } [data-druh='sport'] { --o: 150; } [data-druh='dokument'] { --o: 108; }
-[data-druh='deti'] { --o: 82; --dC: .1; } [data-druh='spravy'] { --o: 220; --dC: .014; } [data-druh='zabava'] { --o: 350; } [data-druh='kultura'] { --o: 300; }
+/* Druh relácie: farba aj tvar značky, takže ho rozozná aj farboslepý človek.
+ * Jas plochy sa medzi druhmi líši, aby sa dali rozoznať aj bez farby. Prvé číslo je deň, druhé noc. */
+[data-druh] {
+  --Lpd: 97.2%; --Lpn: 23.5%; --Cp: .012;
+  --d: oklch(calc(var(--Ld) * var(--den) + var(--Ln) * (1 - var(--den))) var(--Cd) var(--o)); --dt: oklch(calc(23% * var(--den) + 97% * (1 - var(--den))) .035 var(--o));
+  --ds: oklch(calc(56% * var(--den) + 73% * (1 - var(--den))) var(--Cs) var(--o)); --dj: oklch(calc(var(--Lpd) * var(--den) + var(--Lpn) * (1 - var(--den))) var(--Cp) var(--o));
+  /* kresba: tmavá, stredná a svetlá; v noci si tmavá a svetlá vymenia miesto */
+  --k1: oklch(calc(35% * var(--den) + 87% * (1 - var(--den))) .055 var(--o)); --k2: oklch(calc(60% * var(--den) + 65% * (1 - var(--den))) .085 var(--o)); --k3: oklch(calc(95% * var(--den) + 28% * (1 - var(--den))) .028 var(--o));
+}
+[data-druh='film'] { --o: 38; --Ld: 83%; --Ln: 44.5%; --Cd: .088; --Cs: .17; } [data-druh='serial'] { --o: 257; --Ld: 87%; --Ln: 38%; --Cd: .058; --Cs: .15; }
+[data-druh='sport'] { --o: 165; --Ld: 90%; --Ln: 43%; --Cd: .09; --Cs: .115; } [data-druh='dokument'] { --o: 122; --Ld: 88%; --Ln: 37%; --Cd: .065; --Cs: .12; }
+[data-druh='deti'] { --o: 88; --Ld: 91%; --Ln: 44%; --Cd: .11; --Cs: .125; } [data-druh='spravy'] { --o: 220; --Ld: 89%; --Ln: 34%; --Cd: .014; --Cs: .03; }
+[data-druh='zabava'] { --o: 350; --Ld: 90%; --Ln: 36%; --Cd: .045; --Cs: .14; } [data-druh='kultura'] { --o: 318; --Ld: 86%; --Ln: 39%; --Cd: .06; --Cs: .15; }
+/* Vizáže majú vlastné plochy. Prvé číslo je deň, druhé noc; prednosť pred nočným režimom im dáva !important. */
+:root[data-tema='rukopis'] {
+  --bg: oklch(calc(100% * var(--den) + 18% * (1 - var(--den))) calc(0 * var(--den) + .05 * (1 - var(--den))) calc(88 * var(--den) + 266 * (1 - var(--den)))) !important;
+  --plocha: oklch(calc(96% * var(--den) + 23% * (1 - var(--den))) calc(.016 * var(--den) + .062 * (1 - var(--den))) calc(86 * var(--den) + 266 * (1 - var(--den)))) !important;
+  --vyssie: oklch(calc(100% * var(--den) + 27.5% * (1 - var(--den))) calc(0 * var(--den) + .072 * (1 - var(--den))) calc(88 * var(--den) + 265 * (1 - var(--den)))) !important;
+  --ciara: oklch(calc(66% * var(--den) + 50% * (1 - var(--den))) calc(0.06 * var(--den) + .075 * (1 - var(--den))) calc(76 * var(--den) + 265 * (1 - var(--den)))) !important;
+  --text: oklch(calc(19% * var(--den) + 92.5% * (1 - var(--den))) calc(0.035 * var(--den) + 0.042 * (1 - var(--den))) calc(50 * var(--den) + 88 * (1 - var(--den)))) !important;
+  --text2: oklch(calc(33% * var(--den) + 83% * (1 - var(--den))) calc(0.05 * var(--den) + 0.055 * (1 - var(--den))) calc(52 * var(--den) + 84 * (1 - var(--den)))) !important;
+  --akcent: oklch(calc(49% * var(--den) + 79% * (1 - var(--den))) calc(0.165 * var(--den) + 0.125 * (1 - var(--den))) calc(30 * var(--den) + 82 * (1 - var(--den)))) !important;
+  --naAkcente: oklch(calc(97% * var(--den) + 20% * (1 - var(--den))) calc(0.02 * var(--den) + .02 * (1 - var(--den))) calc(88 * var(--den) + 268 * (1 - var(--den)))) !important;
+  --akcentText: oklch(calc(44% * var(--den) + 83% * (1 - var(--den))) calc(0.16 * var(--den) + 0.115 * (1 - var(--den))) calc(30 * var(--den) + 84 * (1 - var(--den)))) !important;
+  --akcentPlocha: oklch(calc(86% * var(--den) + 35% * (1 - var(--den))) 0.06 calc(45 * var(--den) + 30 * (1 - var(--den)))) !important;
+  --pas: oklch(calc(28% * var(--den) + 28% * (1 - var(--den))) calc(.128 * var(--den) + .115 * (1 - var(--den))) calc(262 * var(--den) + 265 * (1 - var(--den)))) !important;
+  --naPase: oklch(calc(99% * var(--den) + 95% * (1 - var(--den))) calc(.012 * var(--den) + 0.035 * (1 - var(--den))) calc(88 * var(--den) + 88 * (1 - var(--den)))) !important;
+  --pas2: oklch(calc(38% * var(--den) + 38% * (1 - var(--den))) calc(.14 * var(--den) + .125 * (1 - var(--den))) calc(262 * var(--den) + 265 * (1 - var(--den)))) !important;
+  --hviezda: oklch(calc(81% * var(--den) + 82% * (1 - var(--den))) calc(0.135 * var(--den) + 0.13 * (1 - var(--den))) 84) !important;
+  --zvolene: oklch(calc(32% * var(--den) + 84% * (1 - var(--den))) calc(.135 * var(--den) + 0.115 * (1 - var(--den))) calc(262 * var(--den) + 84 * (1 - var(--den)))) !important;
+  --naZvolenom: oklch(calc(96% * var(--den) + 20% * (1 - var(--den))) calc(0.03 * var(--den) + .02 * (1 - var(--den))) calc(88 * var(--den) + 268 * (1 - var(--den)))) !important;
+}
+:root[data-tema='renesancia'] {
+  --bg: oklch(calc(100% * var(--den) + 17.5% * (1 - var(--den))) calc(0 * var(--den) + .078 * (1 - var(--den))) calc(80 * var(--den) + 264 * (1 - var(--den)))) !important;
+  --plocha: oklch(calc(96.3% * var(--den) + 22.5% * (1 - var(--den))) calc(.01 * var(--den) + .095 * (1 - var(--den))) calc(262 * var(--den) + 264 * (1 - var(--den)))) !important;
+  --vyssie: oklch(calc(100% * var(--den) + 27% * (1 - var(--den))) calc(0 * var(--den) + .11 * (1 - var(--den))) calc(80 * var(--den) + 263 * (1 - var(--den)))) !important;
+  --ciara: oklch(calc(72% * var(--den) + 50% * (1 - var(--den))) calc(.03 * var(--den) + .1 * (1 - var(--den))) calc(262 * var(--den) + 264 * (1 - var(--den)))) !important;
+  --text: oklch(calc(19% * var(--den) + 93% * (1 - var(--den))) calc(.03 * var(--den) + 0.02 * (1 - var(--den))) calc(265 * var(--den) + 60 * (1 - var(--den)))) !important;
+  --text2: oklch(calc(34% * var(--den) + 84% * (1 - var(--den))) calc(.03 * var(--den) + 0.035 * (1 - var(--den))) calc(265 * var(--den) + 40 * (1 - var(--den)))) !important;
+  --akcent: oklch(calc(53% * var(--den) + 79% * (1 - var(--den))) calc(0.115 * var(--den) + 0.09 * (1 - var(--den))) calc(34 * var(--den) + 36 * (1 - var(--den)))) !important;
+  --naAkcente: oklch(calc(99% * var(--den) + 23% * (1 - var(--den))) calc(0.01 * var(--den) + 0.045 * (1 - var(--den))) calc(80 * var(--den) + 300 * (1 - var(--den)))) !important;
+  --akcentText: oklch(calc(43% * var(--den) + 86% * (1 - var(--den))) calc(0.115 * var(--den) + 0.075 * (1 - var(--den))) calc(32 * var(--den) + 42 * (1 - var(--den)))) !important;
+  --akcentPlocha: oklch(calc(92% * var(--den) + 38% * (1 - var(--den))) calc(0.035 * var(--den) + 0.06 * (1 - var(--den))) calc(36 * var(--den) + 345 * (1 - var(--den)))) !important;
+  --pas: oklch(calc(28% * var(--den) + 28% * (1 - var(--den))) calc(.128 * var(--den) + .128 * (1 - var(--den))) calc(262 * var(--den) + 262 * (1 - var(--den)))) !important;
+  --naPase: oklch(calc(100% * var(--den) + 94% * (1 - var(--den))) calc(0 * var(--den) + 0.02 * (1 - var(--den))) calc(80 * var(--den) + 60 * (1 - var(--den)))) !important;
+  --pas2: oklch(calc(38% * var(--den) + 37% * (1 - var(--den))) calc(.14 * var(--den) + .14 * (1 - var(--den))) calc(262 * var(--den) + 262 * (1 - var(--den)))) !important;
+  --naHviezde: oklch(calc(24% * var(--den) + 25% * (1 - var(--den))) .04 calc(260 * var(--den) + 80 * (1 - var(--den)))) !important;
+  --hviezda: oklch(calc(86% * var(--den) + 85% * (1 - var(--den))) calc(0.115 * var(--den) + 0.095 * (1 - var(--den))) 82) !important;
+  --zvolene: oklch(calc(32% * var(--den) + 88% * (1 - var(--den))) calc(.135 * var(--den) + 0.05 * (1 - var(--den))) calc(262 * var(--den) + 38 * (1 - var(--den)))) !important;
+  --naZvolenom: oklch(calc(100% * var(--den) + 25% * (1 - var(--den))) calc(0 * var(--den) + 0.045 * (1 - var(--den))) calc(80 * var(--den) + 290 * (1 - var(--den)))) !important;
+}
+[data-tema='rukopis'] [data-druh='film'] { --o: 32; --Ld: 81%; --Ln: 43%; --Cd: .072; --Cs: 0.175; --Lpd: 95.6%; --Lpn: 27%; --Cp: .026; }
+[data-tema='rukopis'] [data-druh='serial'] { --o: 262; --Ld: 82%; --Ln: 41%; --Cd: .062; --Cs: 0.15; --Lpd: 95.6%; --Lpn: 27%; --Cp: .026; }
+[data-tema='rukopis'] [data-druh='sport'] { --o: 156; --Ld: 83.5%; --Ln: 41%; --Cd: .06; --Cs: 0.105; --Lpd: 95.6%; --Lpn: 27%; --Cp: .026; }
+[data-tema='rukopis'] [data-druh='dokument'] { --o: 112; --Ld: 86%; --Ln: 42%; --Cd: .062; --Cs: 0.105; --Lpd: 95.6%; --Lpn: 27%; --Cp: .026; }
+[data-tema='rukopis'] [data-druh='deti'] { --o: 86; --Ld: 88%; --Ln: 43.5%; --Cd: .085; --Cs: 0.125; --Lpd: 95.6%; --Lpn: 27%; --Cp: .026; }
+[data-tema='rukopis'] [data-druh='spravy'] { --o: 78; --Ld: 87%; --Ln: 34%; --Cd: 0.028; --Cs: 0.05; --Lpd: 95.6%; --Lpn: 27%; --Cp: .026; }
+[data-tema='rukopis'] [data-druh='zabava'] { --o: 355; --Ld: 84%; --Ln: 41%; --Cd: .055; --Cs: 0.14; --Lpd: 95.6%; --Lpn: 27%; --Cp: .026; }
+[data-tema='rukopis'] [data-druh='kultura'] { --o: 312; --Ld: 82%; --Ln: 40%; --Cd: .055; --Cs: 0.13; --Lpd: 95.6%; --Lpn: 27%; --Cp: .026; }
+[data-tema='renesancia'] [data-druh='film'] { --o: 28; --Ld: 86%; --Ln: 44.5%; --Cd: .055; --Cs: 0.13; --Lpd: 97.4%; --Lpn: 28.5%; --Cp: .02; }
+[data-tema='renesancia'] [data-druh='serial'] { --o: 246; --Ld: 85%; --Ln: 43%; --Cd: 0.05; --Cs: 0.105; --Lpd: 97.4%; --Lpn: 28.5%; --Cp: .02; }
+[data-tema='renesancia'] [data-druh='sport'] { --o: 152; --Ld: 87%; --Ln: 43.5%; --Cd: 0.052; --Cs: 0.09; --Lpd: 97.4%; --Lpn: 28.5%; --Cp: .02; }
+[data-tema='renesancia'] [data-druh='dokument'] { --o: 112; --Ld: 89%; --Ln: 44%; --Cd: 0.055; --Cs: 0.095; --Lpd: 97.4%; --Lpn: 28.5%; --Cp: .02; }
+[data-tema='renesancia'] [data-druh='deti'] { --o: 86; --Ld: 91.5%; --Ln: 44%; --Cd: 0.068; --Cs: 0.105; --Lpd: 97.4%; --Lpn: 28.5%; --Cp: .02; }
+[data-tema='renesancia'] [data-druh='spravy'] { --o: 60; --Ld: 91%; --Ln: 37%; --Cd: 0.014; --Cs: 0.03; --Lpd: 97.4%; --Lpn: 28.5%; --Cp: .02; }
+[data-tema='renesancia'] [data-druh='zabava'] { --o: 352; --Ld: 87%; --Ln: 43%; --Cd: 0.047; --Cs: 0.115; --Lpd: 97.4%; --Lpn: 28.5%; --Cp: .02; }
+[data-tema='renesancia'] [data-druh='kultura'] { --o: 304; --Ld: 84.5%; --Ln: 43%; --Cd: 0.052; --Cs: 0.115; --Lpd: 97.4%; --Lpn: 28.5%; --Cp: .02; }

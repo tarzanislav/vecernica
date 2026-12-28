@@ -1,0 +1,4 @@
+# Verejné kľúče, ktorými si program overí, že nová verzia je naozaj od vlastníka projektu.
+# Riadky vypíše 09-nastroje/vytvor-kluce.ps1. Kým sú prázdne, program sa sám neaktualizuje.
+hlavny:
+zalozny:

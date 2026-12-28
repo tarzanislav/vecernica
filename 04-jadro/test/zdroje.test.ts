@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ChybaZdroja, citajUlozeneZoznamy, citajZoznam, klucNazvu, najdiVHistre, vycisti, zoznamSaNezmenil, zoznamyHistry } from '../src/zdroje/histra.ts';
+import { ChybaZdroja, citajUlozeneZoznamy, citajZoznam, klucNazvu, najdiVHistre, pridajDoHistry, vycisti, zoznamSaNezmenil, zoznamyHistry } from '../src/zdroje/histra.ts';
 import type { OdpovedSiete, Siet } from '../src/zdroje/histra.ts';
 import { najdiVTmdb } from '../src/zdroje/tmdb.ts';
 
@@ -27,7 +27,7 @@ test('Histra: zhoda podľa čísla TMDB má prednosť pred názvom', async () =>
     film(11, 'Vymyslený vlak', 2019, '9500'), film(12, 'Celkom iné meno', 1990, '9001'),
   ] }));
   const v = await najdiVHistre(siet, { druh: 'movie', nazov: 'Vymyslený vlak', rok: 2019, tmdb: 9001 });
-  assert.deepEqual(v, { cislo: 12, tmdb: 9001, nazov: 'Celkom iné meno' });
+  assert.deepEqual(v, { cislo: 12, tmdb: 9001, nazov: 'Celkom iné meno', rok: 1990 });
   assert.deepEqual(cesty, ['/api/v1/catalog/movies/search?q=Vymyslen%C3%BD%20vlak'], 'posiela sa iba názov');
 });
 
@@ -41,7 +41,7 @@ test('Histra: najprv pôvodný názov, potom miestny; seriály majú vlastný ka
     ? { results: [{ id: 30, title: 'Serial z nicoho!', first_air_date: '2008-01-20', external_ids: { tmdb: 9100 } }] }
     : { results: [] }));
   const v = await najdiVHistre(siet, { druh: 'show', nazov: 'Seriál z ničoho', povodny: 'Out of Nothing', rok: 2009 });
-  assert.deepEqual(v, { cislo: 30, tmdb: 9100, nazov: 'Serial z nicoho!' });
+  assert.deepEqual(v, { cislo: 30, tmdb: 9100, nazov: 'Serial z nicoho!', rok: 2008 });
   assert.deepEqual(cesty.map((c) => new URL(c, 'https://x.test').searchParams.get('q')), ['Out of Nothing', 'Seriál z ničoho']);
   assert.ok(cesty.every((c) => c.startsWith('/api/v1/catalog/shows/search?')));
 });
@@ -49,7 +49,7 @@ test('Histra: najprv pôvodný názov, potom miestny; seriály majú vlastný ka
 test('Histra: id 0 je titul, ktorý Histra vo vlastnom katalógu nemá', async () => {
   const iba = falosna(() => ({ results: [film(0, 'Vymyslený vlak', 2019, '9001')] }));
   assert.deepEqual(await najdiVHistre(iba.siet, { druh: 'movie', nazov: 'Vymyslený vlak', rok: 2019 }),
-    { cislo: 0, tmdb: 9001, nazov: 'Vymyslený vlak' });
+    { cislo: 0, tmdb: 9001, nazov: 'Vymyslený vlak', rok: 2019 });
   const oba = falosna(() => ({ results: [film(0, 'Vymyslený vlak', 2019, '9500'), film(77, 'Vymyslený vlak', 2019, '9001')] }));
   assert.equal((await najdiVHistre(oba.siet, { druh: 'movie', nazov: 'vymysleny VLAK', rok: 2019 }))?.cislo, 77);
   const text = falosna(() => ({ results: [{ ...film(0, 'Vymyslený vlak', 2019, '9001'), id: '77' }] }));
@@ -65,6 +65,8 @@ test('Histra: rok ±1, bližší vyhráva, nerozhodné sa neháda', async () => 
   assert.equal((await hladaj(2020, film(1, 'Vlak', 2019), film(2, 'Vlak', 2020)))?.cislo, 2);
   assert.equal(await hladaj(2020, film(1, 'Vlak', 2020, 5), film(2, 'Vlak', 2020, 6)), null);
   assert.equal(await hladaj(undefined, film(1, 'Vlak', 1950, 5), film(2, 'Vlak', 2020, 6)), null);
+  assert.equal(await hladaj(undefined, film(1, 'Vlak', 1950, 5), film(0, 'Vlak', 2020, 6)), null, 'bez roku nerozhoduje ani katalóg');
+  assert.equal((await hladaj(undefined, film(0, 'Vlak', 1950, 5), film(1, 'Vlak', 1950, 5)))?.cislo, 1);
   assert.equal(await hladaj(2020, film(1, 'Vlak 2', 2020)), null);
 });
 
@@ -126,6 +128,20 @@ test('Histra: server, ktorý si nevšíma offset, čítanie nezacyklí; neznámy
   assert.equal(cesty.length, 2);
   assert.equal(await citajZoznam(falosna(() => undefined).siet, 9), null);
   assert.equal(await citajZoznam(async () => { throw new Error('nemá sa volať'); }, -1), null);
+});
+
+test('Histra: pridanie do zoznamu pošle jeden titul a nič navyše', async () => {
+  const poslane: unknown[] = [];
+  const posli = (stav: number, telo: unknown = { pridane: true }) => async (t: unknown) => { poslane.push(t); return { stav, telo }; };
+  assert.equal(await pridajDoHistry(posli(200), { druh: 'movie', tmdb: 900001 }), 'pridane');
+  assert.equal(await pridajDoHistry(async () => ({ stav: 200, telo: { pridane: true, verejny: true } }), { druh: 'movie', tmdb: 900001 }), 'verejny');
+  assert.equal(await pridajDoHistry(async () => ({ stav: 200, telo: { pridane: true, neisty: true } }), { druh: 'movie', tmdb: 900001 }), 'neisty');
+  assert.equal(await pridajDoHistry(posli(404, null), { druh: 'show', histra: 12 }), 'nepozna');
+  assert.deepEqual(poslane, [{ druh: 'movie', tmdb: 900001 }, { druh: 'show', histra: 12 }]);
+  assert.equal(await pridajDoHistry(posli(200), { druh: 'movie' }), 'nepozna', 'bez čísla sa nič neposiela');
+  assert.equal(poslane.length, 2);
+  await assert.rejects(pridajDoHistry(posli(503, null), { druh: 'movie', tmdb: 1 }), /má problém \(503\)/);
+  await assert.rejects(pridajDoHistry(posli(502, { chyba: 'Histra: server neodpovedá.' }), { druh: 'movie', tmdb: 1 }), /server neodpovedá/);
 });
 
 test('chyby služieb majú zrozumiteľný slovenský text', async () => {

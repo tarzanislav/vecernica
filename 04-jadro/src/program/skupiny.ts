@@ -8,7 +8,7 @@ import type { Druh, Relacia, Stanica } from '../../../03-data/schema/program.ts'
 export type Skupina = 'vsetky' | 'oblubene' | 'sk' | 'cz' | 'film' | 'sport' | 'dokument' | 'deti' | 'zahranicne';
 
 export const NAZVY_SKUPIN: Record<Skupina, string> = {
-  vsetky: 'Všetky', oblubene: 'Moje', sk: 'Slovenské', cz: 'České', film: 'Filmové',
+  oblubene: 'Môj program', vsetky: 'Všetky', sk: 'Slovenské', cz: 'České', film: 'Filmové',
   sport: 'Športové', dokument: 'Dokumentárne', deti: 'Detské', zahranicne: 'Zahraničné',
 };
 const PRAHY: [Skupina & Druh, number][] = [['film', 0.5], ['sport', 0.6], ['dokument', 0.55], ['deti', 0.45]];

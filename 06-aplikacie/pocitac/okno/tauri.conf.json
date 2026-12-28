@@ -1,0 +1,32 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Večernica",
+  "mainBinaryName": "Vecernica",
+  "identifier": "io.github.tarzanislav.vecernica",
+  "app": { "security": { "csp": null } },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "publisher": "tarzanislav",
+    "homepage": "https://github.com/tarzanislav/vecernica",
+    "copyright": "Copyright 2026 tarzanislav, licencia Apache-2.0",
+    "shortDescription": "Osobný TV program",
+    "category": "Entertainment",
+    "icon": ["ikony/32x32.png", "ikony/128x128.png", "ikony/ikona.ico"],
+    "resources": {
+      "../../../LICENSE": "licencie/LICENSE.txt",
+      "../../../NOTICE": "licencie/NOTICE.txt",
+      "../../../LICENCIE-TRETICH-STRAN.md": "licencie/LICENCIE-TRETICH-STRAN.md",
+      "../../../10-vydania/LICENCIE-KNIZNIC.txt": "licencie/LICENCIE-KNIZNIC.txt"
+    },
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "installerIcon": "ikony/ikona.ico",
+        "sidebarImage": "instalator/bok.bmp",
+        "languages": ["Slovak"],
+        "customLanguageFiles": { "Slovak": "instalator/Slovak.nsh" }
+      }
+    }
+  }
+}

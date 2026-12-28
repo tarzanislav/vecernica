@@ -8,7 +8,8 @@
     "lib": ["es2023", "dom", "dom.iterable"],
     "types": [],
     "allowImportingTsExtensions": true,
-    "erasableSyntaxOnly": true
+    "erasableSyntaxOnly": true,
+    "resolveJsonModule": true
   },
   "files": ["04-jadro/index.ts", "05-rozhranie/src/hlavna.ts"]
 }

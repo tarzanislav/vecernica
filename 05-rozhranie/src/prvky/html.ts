@@ -10,6 +10,8 @@ export function h<K extends keyof HTMLElementTagNameMap>(znacka: K, v: Vlastnost
   const e = document.createElement(znacka);
   for (const [k, x] of Object.entries(v)) {
     if (x === undefined || x === null || x === false) continue;
+    // Odkazy prichádzajú aj z cudzích súborov: do stránky smie iba adresa webu alebo súbor, ktorý vytvoril program.
+    if (k === 'href' && !/^(?:https?:\/\/|blob:|#)/i.test(String(x))) continue;
     if (k.startsWith('on')) e.addEventListener(k.slice(2), x as EventListener);
     else if (k === 'style') e.style.cssText = String(x);
     else if (k in e && typeof x !== 'string') (e as unknown as Vlastnosti)[k] = x;
@@ -32,7 +34,8 @@ export function vymen(e: Element, ...deti: Dieta[]): void {
   pridaj(e, deti);
 }
 
-const TVARY: Record<string, string> = {
+/** Tvar značky druhu v štvorci 12 × 12, vyplnený pravidlom evenodd. */
+export const TVARY: Record<string, string> = {
   film: 'M1 2h10v8H1zM3 4h6v4H3z', serial: 'M1 1h8v2H1zM1 5h10v2H1zM1 9h6v2H1z', sport: 'M6 1a5 5 0 1 0 0 10A5 5 0 1 0 6 1zM6 4a2 2 0 1 1 0 4a2 2 0 1 1 0-4z',
   dokument: 'M6 .5 11.5 6 6 11.5.5 6z', deti: 'M6 1 11.5 11H.5z', spravy: 'M1 1h10v10H1z', zabava: 'M6 1a5 5 0 1 0 0 10A5 5 0 1 0 6 1z', kultura: 'M1 11V6a5 5 0 0 1 10 0v5z',
 };

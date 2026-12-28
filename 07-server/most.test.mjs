@@ -254,7 +254,7 @@ test('jadro a mostík si rozumejú', async (t) => {
     return json(pathname.startsWith('/3/search/') ? { results: [film] } : film);
   } });
   const dotaz = { druh: 'movie', nazov: 'Vymyslený vlak & spol.', povodny: 'Vymyslený vlak', rok: 2019 };
-  assert.deepEqual(await najdiVHistre(async (c) => (await sluzba('histra', c)).json, dotaz), { cislo: 77, tmdb: 9001, nazov: 'Vymyslený vlak' });
+  assert.deepEqual(await najdiVHistre(async (c) => (await sluzba('histra', c)).json, dotaz), { cislo: 77, tmdb: 9001, nazov: 'Vymyslený vlak', rok: 2019 });
   const v = await najdiVTmdb(async (c) => (await sluzba('tmdb', c)).json, dotaz);
   assert.equal(v.tmdb, 'movie/9001');
   assert.equal(v.dlzkaFilmu, 118);

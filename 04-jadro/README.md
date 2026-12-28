@@ -10,6 +10,8 @@ Iné projekty používajú iba `index.ts`. Ako sa pripojiť, opisuje `../03-data
 - `src/vecer/jedalnicek.ts`: TV jedálniček na deň alebo týždeň
 - `src/program/pokrytie.ts`: koľko relácií má krajinu, rok, žáner a hodnotenie
 - `src/hladanie`: neutrálny filter, slovenská a česká veta, slovník žánrov
+- `src/program/m3u.ts`: ktoré stanice divák má, bez adries a hesiel
+- `src/zdroje/stranky.ts`: program z verejných stránok staníc
 - `src/zdroje`: Histra a TMDB (sieť dodá okolie)
 - `src/vecer`: skladanie večera, pozvánka, kalendár
 - `src/cas`: časová os

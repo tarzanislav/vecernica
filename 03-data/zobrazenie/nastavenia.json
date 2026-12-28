@@ -1,0 +1,387 @@
+{
+ "format": "nastavenia",
+ "verzia": 1,
+ "poznamka": "Všetko, čo si divák môže zmeniť, s predvolenou hodnotou. Druh: volba = jedna z možností, viac = viac z možností, zapnute = áno alebo nie, cislo = číslo v rozsahu. Čo zariadenie nepodporuje, vynechá.",
+ "nastavenia": [
+  {
+   "id": "zaciatok",
+   "nazov": "Čím sa má program otvoriť",
+   "druh": "volba",
+   "kde": "nastavenia",
+   "predvolene": "domov",
+   "moznosti": [
+    { "hodnota": "domov", "nazov": "Domovská stránka" },
+    { "hodnota": "naposledy", "nazov": "Kde som skončil" }
+   ]
+  },
+  {
+   "id": "meniny",
+   "nazov": "Meniny na domovskej stránke",
+   "druh": "volba",
+   "kde": "nastavenia",
+   "predvolene": "sk",
+   "moznosti": [
+    { "hodnota": "sk", "nazov": "Slovenské" },
+    { "hodnota": "cz", "nazov": "České" },
+    { "hodnota": "obe", "nazov": "Slovenské aj české" },
+    { "hodnota": "nie", "nazov": "Neukazovať" }
+   ]
+  },
+  {
+   "id": "vyniknut",
+   "nazov": "Čo má v programe vyniknúť",
+   "druh": "volba",
+   "kde": "nastavenia",
+   "predvolene": "filmy",
+   "moznosti": [
+    { "hodnota": "filmy", "nazov": "Filmy a seriály" },
+    { "hodnota": "spravy", "nazov": "Správy a dianie" },
+    { "hodnota": "sport", "nazov": "Šport" },
+    { "hodnota": "vsetko", "nazov": "Všetko rovnako" }
+   ],
+   "popis": "Ostatné ostane v programe tichším písmom, nič sa neskryje."
+  },
+  {
+   "id": "plagaty",
+   "nazov": "Nad programom ukázať večerné plagáty",
+   "druh": "zapnute",
+   "kde": "nastavenia",
+   "predvolene": true
+  },
+  {
+   "id": "kresby",
+   "nazov": "Kresby pri filmoch, v jedálničku a pri oznamoch",
+   "druh": "zapnute",
+   "kde": "nastavenia",
+   "predvolene": true
+  },
+  {
+   "id": "pismo",
+   "nazov": "Veľkosť písma",
+   "druh": "volba",
+   "kde": "nastavenia",
+   "predvolene": "bezne",
+   "moznosti": [
+    { "hodnota": "bezne", "nazov": "Bežné" },
+    { "hodnota": "vacsie", "nazov": "Väčšie" },
+    { "hodnota": "velke", "nazov": "Veľké" }
+   ],
+   "popis": "Väčšie zväčší celú obrazovku 1,14-krát, veľké 1,3-krát."
+  },
+  {
+   "id": "farby",
+   "nazov": "Farby podľa druhu relácie",
+   "druh": "volba",
+   "kde": "nastavenia",
+   "predvolene": "ano",
+   "moznosti": [
+    { "hodnota": "ano", "nazov": "Zapnuté" },
+    { "hodnota": "nie", "nazov": "Bez farieb" }
+   ]
+  },
+  {
+   "id": "tema",
+   "nazov": "Vizáž",
+   "druh": "volba",
+   "kde": "nastavenia",
+   "predvolene": "vecernica",
+   "moznosti": [
+    { "hodnota": "vecernica", "nazov": "Večernica" },
+    { "hodnota": "rukopis", "nazov": "Kláštorný rukopis" },
+    { "hodnota": "renesancia", "nazov": "Talianska renesancia" },
+    { "hodnota": "ziara", "nazov": "Žiara" },
+    { "hodnota": "sumrak", "nazov": "Súmrak" },
+    { "hodnota": "les", "nazov": "Les" },
+    { "hodnota": "more", "nazov": "More" },
+    { "hodnota": "levandula", "nazov": "Levanduľa" },
+    { "hodnota": "grafit", "nazov": "Grafit" }
+   ]
+  },
+  {
+   "id": "svetlo",
+   "nazov": "Režim",
+   "druh": "volba",
+   "kde": "nastavenia",
+   "predvolene": "auto",
+   "moznosti": [
+    { "hodnota": "auto", "nazov": "Večer sa stmaví" },
+    { "hodnota": "den", "nazov": "Vždy svetlý" },
+    { "hodnota": "noc", "nazov": "Vždy tmavý" },
+    { "hodnota": "zariadenie", "nazov": "Podľa zariadenia" }
+   ],
+   "popis": "Večer sa stmaví: od 18:00, v lete až po západe slnka, ráno sa rozsvieti. Ak je tmavé celé zariadenie, je tmavý aj cez deň."
+  },
+  {
+   "id": "tv",
+   "nazov": "Ovládanie ako na televízore",
+   "druh": "volba",
+   "kde": "nastavenia",
+   "predvolene": "auto",
+   "moznosti": [
+    { "hodnota": "auto", "nazov": "Podľa zariadenia" },
+    { "hodnota": "ano", "nazov": "Zapnuté" },
+    { "hodnota": "nie", "nazov": "Vypnuté" }
+   ],
+   "popis": "Väčšie písmo a šípky, ktoré idú z prvku na prvok. OK otvorí, Späť zavrie."
+  },
+  {
+   "id": "zoznamyHistry",
+   "nazov": "Ukazovať, čo mám v zoznamoch Histry",
+   "druh": "zapnute",
+   "kde": "nastavenia",
+   "predvolene": false,
+   "popis": "Vypnuté: program sa na tvoje zoznamy nikdy nepýta. Zapnuté: pýta sa, iba keď si ich dáš načítať."
+  },
+  {
+   "id": "chcemDoHistry",
+   "nazov": "Chcem vidieť pridávať aj do Histry",
+   "druh": "volba",
+   "kde": "nastavenia",
+   "predvolene": "opytaj",
+   "moznosti": [
+    { "hodnota": "opytaj", "nazov": "Opýtať sa" },
+    { "hodnota": "ano", "nazov": "Áno" },
+    { "hodnota": "nie", "nazov": "Nie" }
+   ],
+   "popis": "Pridá sa iba to, na čo ťukneš, do súkromného zoznamu Z TV programu – chcem vidieť. Tvoje ostatné zoznamy sa nemenia. Odobrať sa titul dá iba v Histre."
+  },
+  {
+   "id": "archiv",
+   "nazov": "Uchovať program a archív v tomto zariadení",
+   "druh": "zapnute",
+   "kde": "nastavenia",
+   "predvolene": true
+  },
+  {
+   "id": "zobrazenie",
+   "nazov": "Zobrazenie",
+   "druh": "volba",
+   "kde": "ponuka",
+   "predvolene": "sosovka",
+   "moznosti": [
+    { "hodnota": "domov", "nazov": "Domov" },
+    { "hodnota": "teraz", "nazov": "Teraz" },
+    { "hodnota": "sosovka", "nazov": "Prehľad" },
+    { "hodnota": "stlpce", "nazov": "Stĺpce" },
+    { "hodnota": "temy", "nazov": "Témy" },
+    { "hodnota": "zoznam", "nazov": "Zoznam" },
+    { "hodnota": "vecer", "nazov": "Jedálniček" }
+   ]
+  },
+  {
+   "id": "skupina",
+   "nazov": "Skupina staníc",
+   "druh": "volba",
+   "kde": "lista",
+   "predvolene": "vsetky",
+   "moznosti": [
+    { "hodnota": "oblubene", "nazov": "Môj program" },
+    { "hodnota": "vsetky", "nazov": "Všetky" },
+    { "hodnota": "sk", "nazov": "Slovenské" },
+    { "hodnota": "cz", "nazov": "České" },
+    { "hodnota": "film", "nazov": "Filmové" },
+    { "hodnota": "sport", "nazov": "Športové" },
+    { "hodnota": "dokument", "nazov": "Dokumentárne" },
+    { "hodnota": "deti", "nazov": "Detské" },
+    { "hodnota": "zahranicne", "nazov": "Zahraničné" }
+   ],
+   "popis": "Ukážu sa iba skupiny, v ktorých je aspoň jedna stanica. Ak má divák Môj program, otvára sa s ním."
+  },
+  {
+   "id": "lenZhody",
+   "nazov": "Len zhody",
+   "druh": "zapnute",
+   "kde": "lista",
+   "predvolene": false,
+   "popis": "Vypnuté: čo požiadavke nevyhovuje, stíši sa. Zapnuté: skryje sa."
+  },
+  {
+   "id": "hodin",
+   "nazov": "Koľko hodín naraz",
+   "druh": "volba",
+   "kde": "sosovka",
+   "predvolene": 0,
+   "moznosti": [
+    { "hodnota": 0, "nazov": "Podľa šírky okna" },
+    { "hodnota": 2, "nazov": "2 hodiny" },
+    { "hodnota": 4, "nazov": "4 hodiny" },
+    { "hodnota": 6, "nazov": "6 hodín" }
+   ]
+  },
+  {
+   "id": "sila",
+   "nazov": "Celý deň naraz",
+   "druh": "cislo",
+   "kde": "sosovka",
+   "predvolene": 0,
+   "rozsah": {
+    "od": 0,
+    "do": 0.78,
+    "krok": 0.78
+   },
+   "popis": "0 = mriežka so stálou mierkou, 0,78 = celý deň, okolo zvoleného času podrobne a ďalej prehľadovo."
+  },
+  {
+   "id": "podrobne",
+   "nazov": "Podrobne",
+   "druh": "zapnute",
+   "kde": "stlpce",
+   "predvolene": true,
+   "popis": "Vypnuté: iba čas a názov."
+  },
+  {
+   "id": "temy.obdobie",
+   "nazov": "Obdobie",
+   "druh": "volba",
+   "kde": "temy",
+   "predvolene": "den",
+   "moznosti": [
+    { "hodnota": "den", "nazov": "Zvolený deň" },
+    { "hodnota": "tyzden", "nazov": "Celý týždeň" },
+    { "hodnota": "archiv", "nazov": "Mesiac dozadu" }
+   ]
+  },
+  {
+   "id": "temy.forma",
+   "nazov": "Filmy alebo seriály",
+   "druh": "volba",
+   "kde": "temy",
+   "predvolene": "",
+   "moznosti": [
+    { "hodnota": "", "nazov": "Všetko spolu" },
+    { "hodnota": "film", "nazov": "Iba filmy" },
+    { "hodnota": "serial", "nazov": "Iba seriály" }
+   ]
+  },
+  {
+   "id": "temy.produkcia",
+   "nazov": "Krajina výroby",
+   "druh": "volba",
+   "kde": "temy",
+   "predvolene": "",
+   "moznosti": [
+    { "hodnota": "", "nazov": "Všetky krajiny" },
+    { "hodnota": "SK", "nazov": "Slovenská" },
+    { "hodnota": "CZ", "nazov": "Česká" },
+    { "hodnota": "CS", "nazov": "Československá" }
+   ]
+  },
+  {
+   "id": "temy.csDo",
+   "nazov": "Do ktorého roku",
+   "druh": "volba",
+   "kde": "temy",
+   "predvolene": 1992,
+   "moznosti": [
+    { "hodnota": 1992, "nazov": "do roku 1992" },
+    { "hodnota": 1989, "nazov": "do roku 1989" }
+   ],
+   "popis": "Iba pri československej výrobe."
+  },
+  {
+   "id": "temy.zoradenie",
+   "nazov": "Zoradenie",
+   "druh": "volba",
+   "kde": "temy",
+   "predvolene": "cas",
+   "moznosti": [
+    { "hodnota": "cas", "nazov": "Podľa času" },
+    { "hodnota": "hodnotenie", "nazov": "Podľa hodnotenia" }
+   ]
+  },
+  {
+   "id": "jedalnicek.rozsah",
+   "nazov": "Na aký čas",
+   "druh": "volba",
+   "kde": "vecer",
+   "predvolene": "den",
+   "moznosti": [
+    { "hodnota": "vecer", "nazov": "Jeden večer" },
+    { "hodnota": "den", "nazov": "Celý deň" },
+    { "hodnota": "tyzden", "nazov": "Celý týždeň" }
+   ]
+  },
+  {
+   "id": "jedalnicek.den",
+   "nazov": "Chody na deň",
+   "druh": "viac",
+   "kde": "vecer",
+   "predvolene": [ "ranajky", "dopoludnie", "obed", "popoludnie", "vecera", "hlavny", "dezert" ],
+   "moznosti": [
+    { "hodnota": "ranajky", "nazov": "Raňajky" },
+    { "hodnota": "dopoludnie", "nazov": "Desiata" },
+    { "hodnota": "obed", "nazov": "Obed" },
+    { "hodnota": "popoludnie", "nazov": "Olovrant" },
+    { "hodnota": "vecera", "nazov": "Večera" },
+    { "hodnota": "hlavny", "nazov": "Hlavný chod" },
+    { "hodnota": "dezert", "nazov": "Dezert" }
+   ]
+  },
+  {
+   "id": "jedalnicek.tyzden",
+   "nazov": "Chody na týždeň",
+   "druh": "viac",
+   "kde": "vecer",
+   "predvolene": [ "vecera", "hlavny", "dezert" ],
+   "moznosti": [
+    { "hodnota": "ranajky", "nazov": "Raňajky" },
+    { "hodnota": "dopoludnie", "nazov": "Desiata" },
+    { "hodnota": "obed", "nazov": "Obed" },
+    { "hodnota": "popoludnie", "nazov": "Olovrant" },
+    { "hodnota": "vecera", "nazov": "Večera" },
+    { "hodnota": "hlavny", "nazov": "Hlavný chod" },
+    { "hodnota": "dezert", "nazov": "Dezert" }
+   ]
+  },
+  {
+   "id": "vecerOd",
+   "nazov": "Začiatok večera",
+   "druh": "cislo",
+   "kde": "vecer",
+   "predvolene": 1170,
+   "rozsah": {
+    "od": 960,
+    "do": 1380,
+    "krok": 15,
+    "mera": "minúta od polnoci"
+   }
+  },
+  {
+   "id": "vecerDo",
+   "nazov": "Koniec večera",
+   "druh": "cislo",
+   "kde": "vecer",
+   "predvolene": 1410,
+   "rozsah": {
+    "od": 1020,
+    "do": 1680,
+    "krok": 15,
+    "mera": "minúta od polnoci"
+   }
+  },
+  {
+   "id": "oznacitNa",
+   "nazov": "Na čo sa relácie označujú",
+   "druh": "volba",
+   "kde": "oznacovanie",
+   "predvolene": "stiahnutie",
+   "moznosti": [
+    { "hodnota": "stiahnutie", "nazov": "Na stiahnutie" },
+    { "hodnota": "zhliadnutie", "nazov": "Na zhliadnutie" }
+   ],
+   "popis": "Ukazuje, ktorý z dvoch posuvníkov bol zapnutý naposledy. Relácia si účel pamätá a všetky sa potvrdia naraz: na stiahnutie sa uložia ako súbor pre iný program, na zhliadnutie pribudnú v Chcem vidieť a podľa nastavenia aj v osobitnom zozname v Histre."
+  },
+  {
+   "id": "povaha",
+   "nazov": "Povaha večera",
+   "druh": "volba",
+   "kde": "vecer",
+   "predvolene": "najlepsi",
+   "moznosti": [
+    { "hodnota": "najlepsi", "nazov": "Najlepšie hodnotené" },
+    { "hodnota": "pokojny", "nazov": "Málo prepínania" },
+    { "hodnota": "pestry", "nazov": "Pestrý mix" }
+   ]
+  }
+ ]
+}

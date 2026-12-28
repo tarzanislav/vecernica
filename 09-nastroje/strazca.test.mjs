@@ -33,6 +33,8 @@ test('adresa s premennými namiesto hesla prejde', () => assert.equal(skus('a/ko
 test('vlastné zakázané slovo zastaví súbor aj bez ohľadu na veľkosť písmen', () => {
   assert.notEqual(skus('a.md', 'Toto spravil Tajný Poskytovateľ.', '# moje\ntajný poskytovateľ\n'), 0);
   assert.equal(skus('a.md', 'Bežný text.', '# moje\ntajný poskytovateľ\n'), 0);
+  assert.equal(skus('LICENCIE.md', 'Autor: Iný projekt', 'iný projekt : LICENCIE.md'), 0);
+  assert.notEqual(skus('a.md', 'Autor: Iný projekt', 'iný projekt : LICENCIE.md'), 0);
 });
 for (const [meno, subor, obsah] of [
   ['priečinok sukromne', 'sukromne/epg/x.txt', 'nič'],

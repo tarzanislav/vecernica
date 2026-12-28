@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { zaradStanicu, zoradStanice } from '../src/program/stanice.ts';
+import { kratkeNazvy, rovnakaStanica, zaradStanicu, zoradStanice } from '../src/program/stanice.ts';
 import type { Stanica } from '../../03-data/schema/program.ts';
 
 const p = (id: string, nazov: string) => { const z = zaradStanicu(id, nazov); return `${z.poradie}${z.krajina ?? ''}`; };
@@ -26,7 +26,7 @@ test('všetky stanice zo zoznamu majú správne poradie a krajinu', () => {
 });
 
 test('prípony kvality, predpony krajín a diakritika neprekážajú', () => {
-  for (const n of ['Markíza', 'MARKIZA HD', 'SK: Markíza', 'SK| Markiza FHD', '[SK] Markíza 4K', '|SK| Markíza UHD', 'TV Markíza', 'Markíza +1', 'SK Markíza SD', 'CZ/SK: Markíza', 'Markíza (SK) HD']) {
+  for (const n of ['Markíza', 'MARKIZA HD', 'SK: Markíza', 'SK| Markiza FHD', '[SK] Markíza 4K', '|SK| Markíza UHD', 'TV Markíza', 'SK Markíza SD', 'CZ/SK: Markíza', 'Markíza (SK) HD']) {
     assert.deepEqual(zaradStanicu('x', n), zaradStanicu('x', 'Markíza'), n);
   }
   assert.equal(p('x', 'CZ|Nova HD'), '1CZ');
@@ -85,4 +85,20 @@ test('zoradenie: poradie, význam, názov; vstup sa nemení', () => {
   assert.deepEqual(zoradStanice(vstup).map((x) => x.nazov),
     ['Jednotka', 'JOJ', 'Nova', 'HBO', 'Polsat', 'M1', 'ZDF', 'Dvojka', 'Kanál 9', 'Kanál 10']);
   assert.deepEqual(vstup, kopia);
+});
+
+test('označenie kvality z názvu zmizne, ak sa tým dve stanice nespletú', () => {
+  const s = ['Lesná HD', 'Horská 4k', 'Horská HD', 'Jazero', 'Rieka Full HD', 'HD'].map((nazov, i): Stanica => ({ id: String(i), nazov, poradie: 4 }));
+  assert.deepEqual(kratkeNazvy(s).map((x) => x.nazov), ['Lesná', 'Horská 4k', 'Horská HD', 'Jazero', 'Rieka', 'HD']);
+});
+
+test('rovnaká stanica má v každom zdroji rovnaký kľúč', () => {
+  const k = rovnakaStanica;
+  assert.equal(k('0131', 'Jednotka HD'), k('jednotka', 'Jednotka'));
+  assert.equal(k('0077', 'JOJ Svět SK HD'), k('jojsvet', 'JOJ Svet'));
+  assert.equal(k('0081', 'ČT :D * Art HD'), k('ctd', 'ČT :D'));
+  assert.equal(k('0125', 'RTVS :24 HD'), k('stvr24', 'STVR 24'));
+  assert.equal(k('x1', 'Lesná TV HD'), k('lesna', 'Lesná TV'));
+  assert.notEqual(k('a', 'ČT1'), k('b', 'ČT2'));
+  assert.notEqual(k('a', 'JOJ Krimi'), k('b', 'Markíza Krimi'));
 });
