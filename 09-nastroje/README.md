@@ -9,7 +9,7 @@
 - `zapni-strazcu.mjs`: zapne strážcu po `npm install`
 - `licencie-kniznic.mjs`: zoberie licencie knižníc v programe pre počítač
 - `vytvor-kluce.ps1`: raz vytvorí podpisové kľúče vlastníka
-- `podpis-vydania.mjs`, `skuska-instalacie.ps1`: podpis a skúška vydania, spúšťa ich GitHub
+- `podpis-vydania.mjs`, `skuska-instalacie.ps1`, `skuska-klucov.ps1`: podpis a skúšky vydania, spúšťa ich GitHub
 
 ## Strážca súkromia
 

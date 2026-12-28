@@ -76,6 +76,9 @@ jobs:
       - run: npm ci
       - run: npm run typy
       - run: npm test
+      - name: Skúška podpisových kľúčov
+        shell: powershell
+        run: ./09-nastroje/skuska-klucov.ps1
       - run: npm run zostav -- --bez-csp=10-vydania/vecernica-okno.html
       - run: node 09-nastroje/licencie-kniznic.mjs
       - name: Testy v Ruste
