@@ -3,13 +3,13 @@ name: Vydanie
 
 # Vydanie nevznikne bez súhlasu vlastníka.
 #
-# Nová verzia v 06-aplikacie/pocitac/Cargo.toml na vetve main: inštalátor sa zostaví, vyskúša a čaká
-# na schválenie v prostredí „vydanie“ (Review deployments → Approve). Až potom sa podpíše a zverejní.
+# Zmena programu na vetve main: inštalátor sa zostaví a vyskúša. Ak je v 06-aplikacie/pocitac/Cargo.toml
+# verzia, ktorá ešte nevyšla, čaká na schválenie v prostredí „vydanie“ (Review deployments → Approve). Až potom sa podpíše a zverejní.
 # Vetva skuska/* a ručné spustenie na inej vetve inštalátor iba zostavia a vyskúšajú.
 on:
   push:
     branches: [main, 'skuska/**']
-    paths: ['06-aplikacie/pocitac/Cargo.toml']
+    paths: ['06-aplikacie/**', '05-rozhranie/**', '09-nastroje/**', '.github/workflows/vydanie.yml']
   workflow_dispatch:
 
 permissions:
