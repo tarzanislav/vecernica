@@ -9,15 +9,15 @@ use std::io::Write;
 use std::ptr::{null, null_mut};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-use windows_sys::Win32::Foundation::{FILETIME, GetLastError, LocalFree, SYSTEMTIME};
+use windows_sys::Win32::Foundation::{GetLastError, LocalFree};
 use windows_sys::Win32::Networking::WinHttp::{
     ERROR_WINHTTP_CANNOT_CONNECT, ERROR_WINHTTP_CONNECTION_ERROR, ERROR_WINHTTP_NAME_NOT_RESOLVED,
     ERROR_WINHTTP_REDIRECT_FAILED, ERROR_WINHTTP_SECURE_FAILURE, ERROR_WINHTTP_TIMEOUT, INTERNET_DEFAULT_HTTPS_PORT,
     WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_ADDREQ_FLAG_ADD, WINHTTP_AUTOLOGON_SECURITY_LEVEL_HIGH,
     WINHTTP_DECOMPRESSION_FLAG_GZIP, WINHTTP_DISABLE_COOKIES, WINHTTP_FLAG_SECURE, WINHTTP_OPTION_AUTOLOGON_POLICY,
     WINHTTP_OPTION_DECOMPRESSION, WINHTTP_OPTION_DISABLE_FEATURE, WINHTTP_OPTION_REDIRECT_POLICY,
-    WINHTTP_OPTION_REDIRECT_POLICY_DISALLOW_HTTPS_TO_HTTP, WINHTTP_OPTION_REDIRECT_POLICY_NEVER, WINHTTP_QUERY_ETAG,
-    WINHTTP_QUERY_FLAG_NUMBER, WINHTTP_QUERY_FLAG_SYSTEMTIME, WINHTTP_QUERY_RETRY_AFTER, WINHTTP_QUERY_STATUS_CODE,
+    WINHTTP_OPTION_REDIRECT_POLICY_DISALLOW_HTTPS_TO_HTTP, WINHTTP_OPTION_REDIRECT_POLICY_NEVER, WINHTTP_QUERY_CUSTOM,
+    WINHTTP_QUERY_FLAG_NUMBER, WINHTTP_QUERY_STATUS_CODE,
     WinHttpAddRequestHeaders, WinHttpCloseHandle, WinHttpConnect, WinHttpOpen, WinHttpOpenRequest, WinHttpQueryHeaders,
     WinHttpReadData, WinHttpReceiveResponse, WinHttpSendRequest, WinHttpSetOption, WinHttpSetTimeouts,
 };
@@ -29,7 +29,6 @@ use windows_sys::Win32::Security::Cryptography::{
     BCryptDecrypt, BCryptDestroyKey, BCryptEncrypt, BCryptGenRandom, BCryptGenerateSymmetricKey, CRYPT_INTEGER_BLOB,
     CRYPTPROTECT_UI_FORBIDDEN, CryptProtectData, CryptUnprotectData,
 };
-use windows_sys::Win32::System::Time::SystemTimeToFileTime;
 use windows_sys::core::BOOL;
 
 use crate::siet::{Adresa, Chyba, Odpoved, Otazka, PREDSTAVENIE, Siet};
@@ -67,45 +66,46 @@ impl Spojenie {
     }
 
     /// Hlavička odpovede do pripraveného miesta. Vráti počet zapísaných bajtov.
-    fn hlavicka<T>(&self, co: u32, miesto: &mut [T]) -> Option<usize> {
+    fn hlavicka<T>(&self, co: u32, meno: *const u16, miesto: &mut [T]) -> Option<usize> {
         let mut dlzka = u32::try_from(size_of_val(miesto)).ok()?;
-        // SAFETY: odpoveď je prijatá a `dlzka` je skutočná veľkosť miesta; názov a poradie hlavičky
-        // netreba, tie ukazovatele smú byť nulové.
+        // SAFETY: odpoveď je prijatá a `dlzka` je skutočná veľkosť miesta; `meno` je text ukončený nulou alebo
+        // nulový ukazovateľ, poradie hlavičky netreba.
         let mame = unsafe {
-            WinHttpQueryHeaders(self.0, co, null(), miesto.as_mut_ptr().cast(), &raw mut dlzka, null_mut())
+            WinHttpQueryHeaders(self.0, co, meno, miesto.as_mut_ptr().cast(), &raw mut dlzka, null_mut())
         };
         (mame != 0).then_some(dlzka as usize)
     }
 
     fn cislo(&self, co: u32) -> Option<u32> {
         let mut c = [0_u32];
-        self.hlavicka(co | WINHTTP_QUERY_FLAG_NUMBER, &mut c)?;
+        self.hlavicka(co | WINHTTP_QUERY_FLAG_NUMBER, null(), &mut c)?;
         Some(c[0])
     }
 
-    fn text(&self, co: u32) -> Option<String> {
-        let mut t = [0_u16; 256];
-        let bajtov = self.hlavicka(co, &mut t)?;
+    /// Hlavička podľa mena, tak ako prišla. Prevod na číslo Windows pri `Retry-After` nezvládnu.
+    fn text(&self, meno: &str) -> Option<String> {
+        let (meno, mut t) = (siroke(meno), [0_u16; 256]);
+        let bajtov = self.hlavicka(WINHTTP_QUERY_CUSTOM, meno.as_ptr(), &mut t)?;
         String::from_utf16(t.get(..bajtov / 2)?).ok()
     }
+}
 
-    /// `Retry-After` smie byť počet sekúnd alebo dátum.
-    fn cakaj(&self) -> Option<Duration> {
-        if let Some(sekund) = self.cislo(WINHTTP_QUERY_RETRY_AFTER) {
-            return Some(Duration::from_secs(sekund.into()));
-        }
-        // SAFETY: obe štruktúry sú iba čísla, samé nuly sú platná hodnota.
-        let (mut datum, mut ft): ([SYSTEMTIME; 1], FILETIME) = unsafe { std::mem::zeroed() };
-        self.hlavicka(WINHTTP_QUERY_RETRY_AFTER | WINHTTP_QUERY_FLAG_SYSTEMTIME, &mut datum)?;
-        // SAFETY: oba ukazovatele vedú na naše štruktúry.
-        if unsafe { SystemTimeToFileTime(&raw const datum[0], &raw mut ft) } == 0 {
-            return None;
-        }
-        // Windows počítajú čas po 100 ns od roku 1601.
-        let po_100_ns = u64::from(ft.dwHighDateTime) << 32 | u64::from(ft.dwLowDateTime);
-        let kedy = UNIX_EPOCH + Duration::from_nanos(po_100_ns.checked_sub(116_444_736_000_000_000)?.saturating_mul(100));
-        kedy.duration_since(SystemTime::now()).ok()
+/// `Retry-After` smie byť počet sekúnd alebo dátum v tvare „Sat, 02 Jan 2027 12:05:00 GMT“.
+fn cakanie(text: &str, teraz: SystemTime) -> Option<Duration> {
+    let text = text.trim();
+    if let Ok(sekund) = text.parse::<u32>() {
+        return Some(Duration::from_secs(sekund.into()));
     }
+    let casti: Vec<&str> = text.split([' ', ':']).collect();
+    let [_, den, mesiac, rok, hodina, minuta, sekunda, "GMT"] = casti[..] else { return None };
+    let cislo = |t: &str, od: u64, po: u64| t.parse().ok().filter(|c| (od..=po).contains(c));
+    let mesiac = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"].iter().position(|m| *m == mesiac)? as u64;
+    let (den, rok) = (cislo(den, 1, 31)?, cislo(rok, 1970, 9999)?);
+    // Rok sa počíta od marca, aby bol priestupný deň posledný.
+    let (r, m) = if mesiac < 2 { (rok - 1, mesiac + 10) } else { (rok, mesiac - 2) };
+    let dni = (365 * r + r / 4 - r / 100 + r / 400 + (153 * m + 2) / 5 + den).checked_sub(719_469)?;
+    let sekund = dni * 86_400 + cislo(hodina, 0, 23)? * 3600 + cislo(minuta, 0, 59)? * 60 + cislo(sekunda, 0, 60)?;
+    (UNIX_EPOCH + Duration::from_secs(sekund)).duration_since(teraz).ok()
 }
 
 /// Kam sa spája. Všetko okrem adresy diváka je vždy https.
@@ -168,7 +168,7 @@ impl SietWindows {
                 _ => break,
             }
         }
-        Ok(Odpoved { stav, telo: Vec::new(), etag: p.text(WINHTTP_QUERY_ETAG), cakaj: p.cakaj() })
+        Ok(Odpoved { stav, telo: Vec::new(), etag: p.text("ETag"), cakaj: p.text("Retry-After").and_then(|t| cakanie(&t, SystemTime::now())) })
     }
 
     /// Celá odpoveď, najviac taká veľká a najviac tak dlho, ako smie byť.
@@ -424,6 +424,19 @@ mod skusky {
         assert!(t.odomkni(b"nezmysel").is_err());
     }
 
+    #[test]
+    fn cakanie_ako_sekundy_aj_datum() {
+        // 2. 1. 2027 12:00:00 GMT
+        let teraz = UNIX_EPOCH + Duration::from_secs(1_798_891_200);
+        let s = |t: &str| cakanie(t, teraz).map(|d| d.as_secs());
+        assert_eq!((s("120"), s(" 7 "), s("Sat, 02 Jan 2027 12:05:00 GMT")), (Some(120), Some(7), Some(300)));
+        // Priestupný február a prelom roka.
+        assert_eq!((s("Tue, 29 Feb 2028 12:00:00 GMT"), s("Wed, 01 Mar 2028 12:00:00 GMT")), (Some(423 * 86_400), Some(424 * 86_400)));
+        for zle in ["Sat, 02 Jan 2027 11:00:00 GMT", "-1", "neskôr", "", "Sat, 32 Jan 2027 12:05:00 GMT", "Sat, 02 Jan 2027 12:05:00", "Sat, 02 Foo 2027 12:05:00 GMT", "Sat, 02 Jan 1969 12:05:00 GMT"] {
+            assert_eq!(s(zle), None, "{zle}");
+        }
+    }
+
     /// Prenos medzi počítačmi potrebuje aj PUT a DELETE; server beží priamo v skúške.
     #[test]
     fn dalsie_metody() {
@@ -443,7 +456,7 @@ mod skusky {
                     }
                 }
                 otazky.push(String::from_utf8(spolu).unwrap());
-                s.write_all(b"HTTP/1.1 503 Porucha\r\nRetry-After: 1\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{}").unwrap();
+                s.write_all(b"HTTP/1.1 503 Porucha\r\nRetry-After: 1\r\nETag: \"a7\"\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{}").unwrap();
             }
             otazky
         });
@@ -452,7 +465,7 @@ mod skusky {
         for (metoda, telo) in [("PUT", telo.as_bytes()), ("DELETE", &[][..]), ("POST", &[][..])] {
             let otazka = Otazka { server: "127.0.0.1", cesta: "/zaznam/a", hlavicky: &[("Poradie", "7")], najviac: 10, presmerovanie: false };
             let o = SietWindows::spoj(&ciel, &otazka, (metoda, telo), &mut |_, _| Ok(())).unwrap();
-            assert_eq!((o.stav, o.cakaj), (503, Some(Duration::from_secs(1))));
+            assert_eq!((o.stav, o.cakaj, o.etag.as_deref()), (503, Some(Duration::from_secs(1)), Some("\"a7\"")), "{metoda}");
         }
         let otazky = beh.join().unwrap();
         for (o, zaciatok) in otazky.iter().zip(["PUT /zaznam/a HTTP/1.1\r\n", "DELETE /zaznam/a HTTP/1.1\r\n", "POST /zaznam/a HTTP/1.1\r\n"]) {
