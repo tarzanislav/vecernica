@@ -7,7 +7,7 @@
 //! |---|---|---|
 //! | [`sha2`] | odtlačky SHA-256, SHA-384, SHA-512 | FIPS 180-4 |
 //! | [`hmac`] | overovací kód správy | RFC 2104, FIPS 198-1 |
-//! | [`velke`] | veľké čísla, Montgomeryho násobenie | Montgomery 1985 |
+//! | [`velke`] | veľké čísla, Montgomeryho násobenie | Math. Comp. 44 (1985) |
 //! | [`ec`] | overenie podpisu ECDSA P-384 | FIPS 186-5, SP 800-186, SEC 1 |
 //! | [`p384`] | podpis ECDSA P-384 v konštantnom čase | FIPS 186-5, RFC 6979 |
 //! | [`slhdsa`] | podpis postavený iba na SHA-256 | FIPS 205 |

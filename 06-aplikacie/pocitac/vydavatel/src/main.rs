@@ -2,6 +2,7 @@
 //! Podpíše vydanie na počítači vlastníka. Tajné kľúče z neho nikdy neodídu a program ich nevypíše.
 //!
 //! `vecernica-vydavatel <súbor s tajnými kľúčmi> <priečinok s inštalátorom> <verzia> [účel]`
+//! `vecernica-vydavatel odtlacky <priečinok s inštalátorom> <verzia>` iba ukáže, čo v priečinku je
 //!
 //! Súbor s kľúčmi má riadky `odtlacok=` a `dpapi=`; obsah chráni Windows a otvorí ho iba ten istý používateľ
 //! na tom istom počítači. „Účel“ je text, s ktorým ho Windows zašifrovali.
@@ -27,6 +28,7 @@ const VEREJNE: &str = include_str!("../../verejne-kluce.txt");
 fn main() {
     let argumenty: Vec<String> = std::env::args().skip(1).collect();
     let vysledok = match argumenty.iter().map(String::as_str).collect::<Vec<_>>()[..] {
+        ["odtlacky", priecinok, verzia] => subory(priecinok.as_ref(), verzia).map(|s| suhrn(&s)),
         [kluce, priecinok, verzia] => podpis(kluce.as_ref(), priecinok.as_ref(), verzia, ""),
         [kluce, priecinok, verzia, ucel] => podpis(kluce.as_ref(), priecinok.as_ref(), verzia, ucel),
         _ => Err("Použitie: vecernica-vydavatel <tajné kľúče> <priečinok s inštalátorom> <verzia> [účel]".to_owned()),

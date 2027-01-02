@@ -561,7 +561,7 @@ mod skusky {
         assert!(prislo.contains("Content-Length: 22") && prislo.contains("Content-Type: application/json") && prislo.ends_with("\r\n\r\n{\"movie\":{\"tmdb\":603}}"), "{prislo}");
     }
 
-    /// Skutočný internet, spúšťa sa iba ručne: cargo test -- --ignored
+    /// Skutočný internet, bežne sa nespúšťa. Pred vydaním ho skúša GitHub: cargo test -- --ignored skutocny_server
     #[test]
     #[ignore = "potrebuje internet"]
     fn skutocny_server() {
@@ -569,5 +569,9 @@ mod skusky {
         let v = SietWindows.opytaj(&o).unwrap();
         assert!(v.stav == 200 && !v.telo.is_empty());
         assert_eq!(SietWindows.opytaj(&Otazka { najviac: 10, ..o }).unwrap_err(), Chyba::Privelka);
+        // Rovnaká cesta, akou si program pýta nové verzie. Kým nič nevyšlo, je to 404, potom presmerovanie na súbor.
+        let cesta = format!("{}/latest/download/{}", crate::vydanie::MIESTO, crate::vydanie::OPIS);
+        let v = SietWindows.opytaj(&Otazka { server: crate::vydanie::SERVER, cesta: &cesta, hlavicky: &[], najviac: crate::podpis::NAJVIAC, presmerovanie: true }).unwrap();
+        assert!(v.stav == 404 || (v.stav == 200 && v.telo.starts_with(b"alg=")), "{}", v.stav);
     }
 }

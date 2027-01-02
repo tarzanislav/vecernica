@@ -2,9 +2,8 @@
 // Pôvod a úpravy súboru sú v LICENCIE-TRETICH-STRAN.md.
 //! Veľké celé čísla v aritmetike modulo n (Montgomeryho násobenie) – pre overenie podpisov RSA a ECDSA.
 //!
-//! Montgomery, P. L.: *Modular multiplication without trial division*, Math. Comp. 44 (1985) 519–521; postup CIOS
-//! podľa Koç, Ç. K., Acar, T., Kaliski, B. S.: *Analyzing and comparing Montgomery multiplication algorithms*, IEEE
-//! Micro 16 (1996). Čísla sú slová po 64 bitoch od najnižšieho (little-endian).
+//! *Modular multiplication without trial division*, Math. Comp. 44 (1985) 519–521; postup CIOS podľa *Analyzing and
+//! comparing Montgomery multiplication algorithms*, IEEE Micro 16 (1996). Čísla sú slová po 64 bitoch od najnižšieho (little-endian).
 //!
 //! **Len verejné údaje** (podpis, verejný kľúč, odtlačok) – výpočet preto nie je v konštantnom čase. Na tajné kľúče
 //! sa tento modul nepoužíva.

@@ -183,7 +183,7 @@ const fn nasob(a: &Prvok, b: &Prvok) -> Prvok {
     nasob_mod(a, b, &P, P_INV)
 }
 
-/// Montgomeryho súčin a·b·R⁻¹ modulo `modul` (p alebo n) – postup CIOS (Koç, Acar, Kaliski: *Analyzing and comparing
+/// Montgomeryho súčin a·b·R⁻¹ modulo `modul` (p alebo n) – postup CIOS (*Analyzing and comparing
 /// Montgomery multiplication algorithms*, IEEE Micro 1996). Násobok redukcie m = t₀·(−p⁻¹) mod 2⁶⁴ (`inv`: [`P_INV`],
 /// [`N_INV`]) vynuluje najnižšie slovo t + m·p. Pre a, b < p je medzivýsledok < 2p a jedno podmienené odčítanie stačí.
 #[inline(always)]

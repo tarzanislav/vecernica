@@ -187,6 +187,8 @@ pub(crate) mod skusky {
     #[test]
     fn kluce_v_programe() {
         let k = Kluce::z_textu(include_str!("../../verejne-kluce.txt")).unwrap();
+        // Bez kľúčov by sa vydaný program nikdy neaktualizoval.
+        assert!(k.nastavene());
         // Kľúče z testov majú tajnú časť v repozitári alebo zahodenú.
         for zly in [1, 2].map(|i| tajne(i).verejne()).iter().map(|(p, s)| text(p, s)).chain([include_str!("../tests/vzorky/kluce-openssl.txt").to_owned()]) {
             assert_ne!(k, Kluce::z_textu(&zly).unwrap());

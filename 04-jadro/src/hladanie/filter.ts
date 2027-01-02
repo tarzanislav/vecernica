@@ -100,7 +100,7 @@ export function dniPoziadavky(f: Filter, teraz: number): number[] | null {
 }
 
 /**
- * Základ slova bez bežnej koncovky, aby „Hanksom“ našlo Hanksa. Hľadá sa
+ * Základ slova bez bežnej koncovky, aby „Javorom“ našlo Javora. Hľadá sa
  * začiatok slova, takže výsledky vidno už počas písania.
  */
 export function kmen(slovo: string): string {

@@ -3,8 +3,8 @@
 //! Overenie podpisu ECDSA na krivke P-384.
 //!
 //! Podľa **FIPS 186-5** (6.4.2 overenie podpisu ECDSA), parametre krivky **NIST SP 800-186** (3.2.1.4) a **SEC 1 v2** (2.3.4 bod z bajtov, 3.2.2.1 kontrola verejného kľúča). Vzorce v Jakobiho
-//! súradniciach pre a = −3: zdvojenie „dbl-2001-b“ a sčítanie „add-2007-bl“ z Explicit-Formulas Database
-//! (Bernstein, Lange). Súčet u₁·G + u₂·Q naraz Shamirovým postupom (ElGamal 1985).
+//! súradniciach pre a = −3: zdvojenie „dbl-2001-b“ a sčítanie „add-2007-bl“ z Explicit-Formulas Database.
+//! Súčet u₁·G + u₂·Q sa počíta naraz, so spoločným zdvojovaním.
 //!
 //! Len verejné údaje – výpočet nemusí byť v konštantnom čase.
 

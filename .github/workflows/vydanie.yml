@@ -83,7 +83,9 @@ jobs:
       - run: node 09-nastroje/licencie-kniznic.mjs
       - name: Testy v Ruste
         working-directory: 06-aplikacie/pocitac
-        run: cargo test --locked --workspace
+        run: |
+          cargo test --locked --workspace
+          cargo test --locked -p vecernica-zdroj --lib -- --ignored --exact windows::skusky::skutocny_server
       - run: npm run okno
       - name: Pomenovanie
         run: mkdir hotove && cp 06-aplikacie/pocitac/target/release/bundle/nsis/*-setup.exe "hotove/Vecernica-$VERZIA-windows-x64.exe"

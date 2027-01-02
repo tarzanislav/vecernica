@@ -48,7 +48,7 @@ test('stanica sa spozná aj bez diakritiky, bežné slovo potrebuje „na“', (
 
 test('neznáme slovo sa hľadá v texte a zachová pôvodný zápis', () => {
   assert.deepEqual(popisy('Matrix'), ['„Matrix“']);
-  assert.deepEqual(rozober('chcem niečo vtipné s Tomom Hanksom').filter.text, [['tom'], ['hanks']]);
+  assert.deepEqual(rozober('chcem niečo vtipné s Tomom Javorom').filter.text, [['tom'], ['javor']]);
 });
 
 const STANICE: Stanica[] = ['Markíza', 'JOJ', 'JOJ Plus', 'ČT1', 'Nova', 'Dvojka', 'Nočné kino', 'HBO'].map((n) => ({ id: n, nazov: n, poradie: 1 }));
@@ -158,7 +158,7 @@ test('dni v týždni, okolie času a spojka alebo', () => {
   assert.ok(!sedi('film o 18:00', rel({}), sobota));
   assert.ok(sedi('čo ide o 21:00', rel({}), sobota));
   assert.ok(sedi('Matrix alebo Titanic', rel({ nazov: 'Titanic' }), sobota));
-  assert.ok(sedi('s Tomom Hanksom', rel({ ludia: ['Tom Hanks'] }), sobota));
+  assert.ok(sedi('s Tomom Javorom', rel({ ludia: ['Tom Javor'] }), sobota));
   assert.ok(!sedi('futbal', rel({ druh: 'sport', nazov: 'Hokej' }), sobota));
   assert.ok(sedi('futbal', rel({ druh: 'sport', nazov: 'Futbalová liga' }), sobota));
 });
