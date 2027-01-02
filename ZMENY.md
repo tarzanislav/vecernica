@@ -5,11 +5,18 @@
 Prvá verzia pre Windows.
 
 - Program slovenských a českých staníc sa načíta sám a raz za deň sa obnoví.
-- Vlastný program od poskytovateľa: adresa EPG, zoznam M3U alebo Xtream Codes. Sťahuje sa sám a stránky staníc ho doplnia o hercov, premiéry a starší program.
+- Vlastný program od poskytovateľa: adresa EPG, zoznam M3U alebo Xtream Codes. Sťahuje sa sám a stránky staníc sa vtedy nečítajú, aby sa dva programy nemiešali.
+- Druh relácie sa píše, iba keď je zrejmý z kategórie, názvu alebo opisu. Rok je iba pri filmoch, seriáloch a dokumentoch.
+- Stanica, ktorú program nepozná, je zapnutá, keď patrí k známej značke alebo má program po slovensky či po česky. Erotická ostane vypnutá.
 - Môj program: vlastný výber a poradie staníc na prvej stránke.
+- Môj program môže byť rovnaký aj v programe, ktorý relácie sťahuje, aj s poradím. Platí posledná zmena, nech sa urobí v ktoromkoľvek, a predošlý zoznam sa dá vrátiť.
+- Čo si videl, rozpozeral alebo máš stiahnuté v programe, ktorý relácie sťahuje, vidno aj pri reláciách v programe. Zrušené „videné“ a „chcem vidieť“ platí aj vtedy, keď je titul v zozname z Histry.
+- Viac počítačov: Môj program, Videné, Chcem vidieť a odporúčania môžu byť rovnaké na všetkých tvojich počítačoch. Predvolene je to vypnuté, údaje sa šifrujú v počítači.
+- Testovací režim: na vyskúšanie prenosu ukáže program iba vymyslený program a tvojich skutočných údajov sa nedotkne. Zapína a vypína sa v Nastaveniach.
 - Archív starého programu, ktorý sa nemaže.
 - Filmy, seriály, šport a dokumenty sú v programe výrazné, správy a relácie tichšie. Čo má vyniknúť, sa dá zmeniť v Nastaveniach.
 - Večerné plagáty: päť vecí, ktoré dnes večer stoja za pozornosť, a pod Mojím programom krátky výber z ostatných staníc.
+- Veta rozumie aj zápor („nič strašidelné“), dĺžke („na 2 hodiny“), času slovom („okolo ôsmej“) a bežným menám staníc („na Dajto“, „na Jojke“). Slovo, ktoré sa použiť nedá, ukáže.
 - Ťuknutie na názov stanice ukáže jej program na celý týždeň aj to, čo už bolo.
 - Naraz vidno 2, 4 alebo 6 hodín, prípadne celý deň. Písmo sa dá zväčšiť a farby druhov vypnúť.
 - Repríza sa pozná z vlastného archívu.
@@ -27,6 +34,8 @@ Prvá verzia pre Windows.
 - Dva označené filmy naraz: program na to upozorní a ponúkne vysielanie, ktoré ničomu neprekáža.
 - Záloha do súboru a späť: Môj program, zoznamy, označené relácie a nastavenia, bez tokenu a prístupov.
 - Týždeň na stenu: jeden list A4 s tým najlepším z večerov Môjho programu a štvorčekom na pero.
+- Keď program, ktorý relácie sťahuje, zapíše ich stav (`stav-relacii`), Večernica ho ukáže pri relácii, v detaile aj na domovskej stránke.
+- Mimo domovskej stránky je hlavička nižšia a Z tvojho zoznamu stojí vedľa hľadania. V Stĺpcoch má celé ovládanie dva riadky, program tak začína oveľa vyššie. Šípky v ňom chodia z relácie na reláciu aj na klávesnici.
 - V Prehľade ide čiara teraz pod textom a noc od polnoci je tichšia. V Zozname ostáva hodina pri posúvaní na očiach.
 - V zvolenej téme vidno všetky časy titulu. Stanica bez programu to v Prehľade povie slovom.
 - Nová ikona programu a obraz večerného mesta v inštalátore.

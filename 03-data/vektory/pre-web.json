@@ -1,0 +1,400 @@
+{
+ "poznamka": "Moje stanice z iného počítača. Cez web ide iba stanica s trvalým označením; čo sa poslať nedá, ostane príjemcovi na svojom mieste a druhá verzia zrušenej stanice odíde s ňou. webJeMensi = zoznam z webu má menšie zariadenie, rozhoduje iba pri rovnakom čase. prvyRaz = spoločný zoznam ešte nebol, preto sa zoznamy spoja. null = platí doterajší zoznam.",
+ "stanice": {
+  "nas": {
+   "zmenene": 1798470000,
+   "stanice": [
+    {
+     "stanica": "a",
+     "idStanice": "sk.javor",
+     "nazovStanice": "Javor HD"
+    },
+    {
+     "stanica": "b",
+     "idStanice": "sk.javor",
+     "nazovStanice": "Javor SD"
+    },
+    {
+     "stanica": "m",
+     "nazovStanice": "Miestna"
+    },
+    {
+     "stanica": "l",
+     "idStanice": "sk.lipa",
+     "nazovStanice": "Lipa"
+    }
+   ]
+  },
+  "kroky": [
+   {
+    "web": {
+     "zmenene": 1798474000,
+     "stanice": [
+      {
+       "stanica": "sk.lipa",
+       "idStanice": "sk.lipa",
+       "nazovStanice": "Lipa"
+      },
+      {
+       "stanica": "sk.javor",
+       "idStanice": "sk.javor",
+       "nazovStanice": "Javor"
+      }
+     ]
+    },
+    "vysledok": [
+     "Lipa",
+     "Javor HD",
+     "Javor SD",
+     "Miestna"
+    ]
+   },
+   {
+    "web": {
+     "zmenene": 1798478000,
+     "stanice": [
+      {
+       "stanica": "sk.lipa",
+       "idStanice": "sk.lipa",
+       "nazovStanice": "Lipa"
+      }
+     ]
+    },
+    "vysledok": [
+     "Lipa",
+     "Miestna"
+    ]
+   }
+  ]
+ },
+ "platia": [
+  {
+   "vlastny": {
+    "zmenene": 0,
+    "stanice": [
+     {
+      "stanica": "sk.javor",
+      "idStanice": "sk.javor",
+      "nazovStanice": "Javor"
+     },
+     {
+      "stanica": "sk.lipa",
+      "idStanice": "sk.lipa",
+      "nazovStanice": "Lipa"
+     }
+    ]
+   },
+   "web": {
+    "zmenene": 0,
+    "stanice": [
+     {
+      "stanica": "sk.dub",
+      "idStanice": "sk.dub",
+      "nazovStanice": "Dub"
+     },
+     {
+      "stanica": "sk.lipa",
+      "idStanice": "sk.lipa",
+      "nazovStanice": "Lipa"
+     }
+    ]
+   },
+   "webJeMensi": false,
+   "vysledok": {
+    "zmenene": 1,
+    "stanice": [
+     {
+      "stanica": "sk.javor",
+      "idStanice": "sk.javor",
+      "nazovStanice": "Javor"
+     },
+     {
+      "stanica": "sk.lipa",
+      "idStanice": "sk.lipa",
+      "nazovStanice": "Lipa"
+     },
+     {
+      "stanica": "sk.dub",
+      "idStanice": "sk.dub",
+      "nazovStanice": "Dub"
+     }
+    ]
+   }
+  },
+  {
+   "vlastny": {
+    "zmenene": 0,
+    "stanice": [
+     {
+      "stanica": "sk.javor",
+      "idStanice": "sk.javor",
+      "nazovStanice": "Javor"
+     },
+     {
+      "stanica": "sk.lipa",
+      "idStanice": "sk.lipa",
+      "nazovStanice": "Lipa"
+     }
+    ]
+   },
+   "web": {
+    "zmenene": 0,
+    "stanice": [
+     {
+      "stanica": "sk.dub",
+      "idStanice": "sk.dub",
+      "nazovStanice": "Dub"
+     },
+     {
+      "stanica": "sk.lipa",
+      "idStanice": "sk.lipa",
+      "nazovStanice": "Lipa"
+     }
+    ]
+   },
+   "webJeMensi": true,
+   "vysledok": {
+    "zmenene": 1,
+    "stanice": [
+     {
+      "stanica": "sk.dub",
+      "idStanice": "sk.dub",
+      "nazovStanice": "Dub"
+     },
+     {
+      "stanica": "sk.lipa",
+      "idStanice": "sk.lipa",
+      "nazovStanice": "Lipa"
+     },
+     {
+      "stanica": "sk.javor",
+      "idStanice": "sk.javor",
+      "nazovStanice": "Javor"
+     }
+    ]
+   }
+  },
+  {
+   "vlastny": {
+    "zmenene": 0,
+    "stanice": [
+     {
+      "stanica": "sk.javor",
+      "idStanice": "sk.javor",
+      "nazovStanice": "Javor"
+     }
+    ]
+   },
+   "web": {
+    "zmenene": 7,
+    "stanice": [
+     {
+      "stanica": "sk.dub",
+      "idStanice": "sk.dub",
+      "nazovStanice": "Dub"
+     }
+    ]
+   },
+   "webJeMensi": false,
+   "vysledok": {
+    "zmenene": 8,
+    "stanice": [
+     {
+      "stanica": "sk.dub",
+      "idStanice": "sk.dub",
+      "nazovStanice": "Dub"
+     },
+     {
+      "stanica": "sk.javor",
+      "idStanice": "sk.javor",
+      "nazovStanice": "Javor"
+     }
+    ]
+   }
+  },
+  {
+   "vlastny": {
+    "zmenene": 7,
+    "stanice": [
+     {
+      "stanica": "sk.javor",
+      "idStanice": "sk.javor",
+      "nazovStanice": "Javor"
+     }
+    ]
+   },
+   "web": {
+    "zmenene": 7,
+    "stanice": [
+     {
+      "stanica": "sk.dub",
+      "idStanice": "sk.dub",
+      "nazovStanice": "Dub"
+     }
+    ]
+   },
+   "webJeMensi": false,
+   "vysledok": null
+  },
+  {
+   "vlastny": {
+    "zmenene": 7,
+    "stanice": [
+     {
+      "stanica": "sk.javor",
+      "idStanice": "sk.javor",
+      "nazovStanice": "Javor"
+     }
+    ]
+   },
+   "web": {
+    "zmenene": 7,
+    "stanice": [
+     {
+      "stanica": "sk.dub",
+      "idStanice": "sk.dub",
+      "nazovStanice": "Dub"
+     }
+    ]
+   },
+   "webJeMensi": true,
+   "vysledok": {
+    "zmenene": 7,
+    "stanice": [
+     {
+      "stanica": "sk.dub",
+      "idStanice": "sk.dub",
+      "nazovStanice": "Dub"
+     }
+    ]
+   }
+  },
+  {
+   "vlastny": {
+    "zmenene": 8,
+    "stanice": [
+     {
+      "stanica": "sk.javor",
+      "idStanice": "sk.javor",
+      "nazovStanice": "Javor"
+     }
+    ]
+   },
+   "web": {
+    "zmenene": 7,
+    "stanice": [
+     {
+      "stanica": "sk.dub",
+      "idStanice": "sk.dub",
+      "nazovStanice": "Dub"
+     }
+    ]
+   },
+   "webJeMensi": true,
+   "vysledok": null
+  },
+  {
+   "vlastny": {
+    "zmenene": 0,
+    "stanice": []
+   },
+   "web": {
+    "zmenene": 0,
+    "stanice": [
+     {
+      "stanica": "sk.dub",
+      "idStanice": "sk.dub",
+      "nazovStanice": "Dub"
+     }
+    ]
+   },
+   "webJeMensi": false,
+   "vysledok": {
+    "zmenene": 1,
+    "stanice": [
+     {
+      "stanica": "sk.dub",
+      "idStanice": "sk.dub",
+      "nazovStanice": "Dub"
+     }
+    ]
+   }
+  },
+  {
+   "vlastny": {
+    "zmenene": 0,
+    "stanice": [
+     {
+      "stanica": "sk.javor",
+      "idStanice": "sk.javor",
+      "nazovStanice": "Javor"
+     }
+    ]
+   },
+   "web": {
+    "zmenene": 0,
+    "stanice": []
+   },
+   "webJeMensi": true,
+   "vysledok": null
+  },
+  {
+   "vlastny": {
+    "zmenene": 9,
+    "stanice": [
+     {
+      "stanica": "sk.javor",
+      "idStanice": "sk.javor",
+      "nazovStanice": "Javor"
+     }
+    ],
+    "prvyRaz": true
+   },
+   "web": {
+    "zmenene": 7,
+    "stanice": [
+     {
+      "stanica": "sk.dub",
+      "idStanice": "sk.dub",
+      "nazovStanice": "Dub"
+     }
+    ]
+   },
+   "webJeMensi": false,
+   "vysledok": {
+    "zmenene": 10,
+    "stanice": [
+     {
+      "stanica": "sk.dub",
+      "idStanice": "sk.dub",
+      "nazovStanice": "Dub"
+     },
+     {
+      "stanica": "sk.javor",
+      "idStanice": "sk.javor",
+      "nazovStanice": "Javor"
+     }
+    ]
+   }
+  },
+  {
+   "vlastny": {
+    "zmenene": 9,
+    "stanice": [
+     {
+      "stanica": "sk.javor",
+      "idStanice": "sk.javor",
+      "nazovStanice": "Javor"
+     }
+    ],
+    "prvyRaz": true
+   },
+   "web": {
+    "zmenene": 7,
+    "stanice": []
+   },
+   "webJeMensi": false,
+   "vysledok": null
+  }
+ ]
+}

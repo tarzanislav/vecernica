@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { Relacia } from '../../03-data/schema/program.ts';
-import { kalendar, klucTitulu, najviacNaraz, pozvanka, zapisVyber } from '../../04-jadro/index.ts';
+import { kalendar, klucTitulu, najviacNaraz, popisStavu, pozvanka, zapisVyber } from '../../04-jadro/index.ts';
 import { ajDoHistry } from './chcem.ts';
 import { je, KLAVESY } from './klavesy.ts';
 import { most } from './most.ts';
@@ -10,7 +10,10 @@ import { ikona } from './prvky/kresba.ts';
 import { okno } from './prvky/okna.ts';
 import { priecinokVyberu } from './prvky/pocitac.ts';
 import { denSlovom, jeTitul, riadok, vDen } from './prvky/spolocne.ts';
-import { nazovStanice, p, prepni, uloz, volby } from './stav.ts';
+import { popisStavov, znakStahovania } from './stahovanie.ts';
+import { TEST } from './rezim.ts';
+import { znackaZariadenia } from './tituly.ts';
+import { maTitul, nazovStanice, p, prepniTitul, uloz, volby } from './stav.ts';
 import type { Oznacena, Ucel } from './stav.ts';
 import { vetyStretov } from './zmeny.ts';
 
@@ -31,11 +34,13 @@ let posiela = '';
 
 const relaciePrvku = (e: HTMLElement) => (e.dataset.zhluk ?? e.dataset.relacia ?? '').split('\n').flatMap((id) => p.podlaId.get(id) ?? []);
 
-/** Rám a znak na označenej relácii: šípka = na stiahnutie, hviezda = na zhliadnutie. */
+/** Rám a znak na označenej relácii: šípka = na stiahnutie, hviezda = na zhliadnutie. K tomu stav sťahovania, ak ho poznáme. */
 export function znakOznacenia(e: Element, relacie: Relacia[]): void {
   const ucel = p.vybrane.size ? relacie.map(ucelOznacenia).find(Boolean) : undefined;
   e.classList.toggle('oznacene', !!ucel); e.classList.toggle('zhliadnutie', ucel === 'zhliadnutie');
-  if (ucel) e.setAttribute('aria-description', `označené na ${ucel}`); else e.removeAttribute('aria-description');
+  const popis = [ucel && `označené na ${ucel}`, ...(relacie.length === 1 ? popisStavov(relacie[0]) : [])].filter(Boolean).join(', ');
+  if (popis) e.setAttribute('aria-description', popis); else e.removeAttribute('aria-description');
+  znakStahovania(e, relacie);
 }
 /** Označí už nakreslené prvky a ukáže riadok hore. Volá sa po každom kreslení. */
 export function ukazOznacene(rozsah: ParentNode = document): void {
@@ -108,7 +113,8 @@ async function ulozNaStiahnutie(): Promise<string> {
   const vsetko = oznacene('stiahnutie'), v = vsetko.filter((r) => !p.zmiznute.has(kluc(r))), chybaju = vsetko.length - v.length;
   const veta = chybaju ? `V programe už nie ${chybaju === 1 ? 'je' : 'sú'}, ostáva označené: ${kolko(chybaju)}.` : '';
   if (!v.length) return veta;
-  const obsah = zapisVyber(v, p.vsetky);
+  if (TEST) { for (const r of v) p.vybrane.delete(kluc(r)); return 'V testovacom režime sa na stiahnutie nič neukladá.'; }
+  const obsah = zapisVyber(v, p.vsetky, znackaZariadenia());
   try { if (most.vyber) await most.ulozVyber(obsah); else await ulozSubor('vyber-relacii.json', obsah, 'application/json'); } catch (e) { return (e as Error).message; }
   for (const r of v) p.vybrane.delete(kluc(r));
   return `Na stiahnutie uložené: ${kolko(v.length)}.${veta && ` ${veta}`}`;
@@ -118,8 +124,8 @@ async function ulozNaStiahnutie(): Promise<string> {
 async function pridajNaZhliadnutie(): Promise<string[]> {
   const v = oznacene('zhliadnutie');
   if (!v.length) return [];
-  const nove = new Set(v.map(klucTitulu).filter((k) => !volby.chcem.includes(k)));
-  for (const k of nove) prepni('chcem', k);
+  const nove = new Map(v.filter((r) => !maTitul('chcem', klucTitulu(r))).map((r) => [klucTitulu(r), r]));
+  for (const r of nove.values()) prepniTitul('chcem', r);
   const histra = await ajDoHistry(v, (i, spolu) => { posiela = `${i + 1} z ${spolu}`; kresliZnacenie(); });
   posiela = '';
   // Pri výpadku Histry ostane označené, čo do nej ešte neprišlo, a stačí to skúsiť znova.

@@ -30,11 +30,25 @@ export function doProgramu(): void {
   document.querySelector<HTMLElement>('#plocha [data-relacia]')?.focus();
 }
 
+function chodNa(ciel: HTMLElement): void {
+  ciel.focus({ preventScroll: true });
+  ciel.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+
+/** Aj na klávesnici idú šípky v Stĺpcoch z relácie na reláciu, rovnako ako v Prehľade. Kým nie je zameraná žiadna, posúvajú tabuľku. */
+function sipkyVStlpcoch(e: KeyboardEvent): void {
+  const smer = SMERY[e.key], a = document.activeElement, tabulka = a?.closest('.stlpce');
+  if (!smer || !tabulka || a === tabulka) return;
+  const ciel = susedny(a as HTMLElement, smer, tabulka.querySelectorAll<HTMLElement>('button'));
+  if (ciel) { e.preventDefault(); chodNa(ciel); }
+}
+
 export function zapniOvladac(): void {
   document.getElementById('pohlady')!.addEventListener('click', () => { if (jeTelevizor()) requestAnimationFrame(doProgramu); });
   if (jeTelevizor()) requestAnimationFrame(doProgramu);
   document.addEventListener('keydown', (e) => {
-    if (!jeTelevizor() || e.defaultPrevented || e.ctrlKey || e.altKey || e.metaKey) return;
+    if (e.defaultPrevented || e.ctrlKey || e.altKey || e.metaKey) return;
+    if (!jeTelevizor()) { sipkyVStlpcoch(e); return; }
     const dialog = document.querySelector<HTMLDialogElement>('dialog[open]');
     const a = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null;
     if (je(e, KLAVESY.spat)) {
@@ -54,7 +68,6 @@ export function zapniOvladac(): void {
     const ciel = a && rozsah.contains(a) ? susedny(a, smer, prvky) : rozsah.querySelector<HTMLElement>(PRVKY);
     if (!ciel) return;
     e.preventDefault();
-    ciel.focus({ preventScroll: true });
-    ciel.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    chodNa(ciel);
   });
 }

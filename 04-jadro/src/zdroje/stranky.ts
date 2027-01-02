@@ -4,6 +4,7 @@ import { najdiDruh, najdiZanre } from '../hladanie/slovnik.ts';
 import { hladkaj } from '../hladanie/text.ts';
 import { kodKrajiny, najdiKrajiny } from '../program/krajiny.ts';
 import { zaradStanicu, zoradStanice } from '../program/stanice.ts';
+import { druhStanice, kategorieZOpisu, zanreZTextu } from '../program/druh.ts';
 import { doplnZTextu } from '../program/temy.ts';
 
 /**
@@ -58,6 +59,7 @@ export interface Polozka {
   nazivo?: boolean;
   titulky?: boolean;
   audiokomentar?: boolean;
+  povodneZnenie?: boolean;
 }
 
 const MINUTA = 60_000;
@@ -182,6 +184,7 @@ const ct: ZdrojStranok = {
         if (ma('Premiéra')) p.premiera = true;
         if (ma('Živě')) p.nazivo = true;
         if (ma('Skryté titulky') || ma('V původním znění s titulky')) p.titulky = true;
+        if (ma('V původním znění s titulky')) p.povodneZnenie = true;
         if (ma('Zvukový popis')) p.audiokomentar = true;
         const druh = druhStanice(stanica, nazov);
         if (druh) p.druh = druh;
@@ -599,42 +602,6 @@ const VSETKY: ZdrojStranok[] = [
   orf('orf1', 'ORF 1', 5), orf('orf2', 'ORF 2', 5), orf('orf3', 'ORF III', 3), orf('orfs', 'ORF Sport+', 3, 'sport'), orf('kids', 'ORF Kids', 3, 'deti'),
 ];
 export const ZDROJE_STRANOK: ZdrojStranok[] = VSETKY.map((z) => ({ ...z, citaj: (html, den) => z.citaj(bezNeuzavretych(html), den) }));
-
-// ---------------------------------------------------------------- druh relácie
-
-const SPRAVY = /^(?:hl(?:avne|avni)? )?(?:spravy|zpravy|udalosti|pocasie|pocasi|predpoved|sportove noviny|branky body vteriny|goly body sekundy|zpravicky)\b/;
-
-function druhStanice(stanica: string, nazov: string): Druh | undefined {
-  const s = hladkaj(stanica), n = hladkaj(nazov).replace(/[^a-z0-9]+/g, ' ').trim();
-  if (/\bsport( \d)?$/.test(s)) return 'sport';
-  if (SPRAVY.test(n)) return 'spravy';
-  return s === 'ct :d' || s === 'jojko' ? 'deti' : undefined;
-}
-
-/** Slová, ktorými stanice pomenujú druh a žáner. Prvé platia kdekoľvek v opise, druhé by v deji bývali náhodou. */
-const ISTE = /\b(?:pohadk|rozpravk|komedi|veselohr|krimi|detektivk|thriller|triler|horor|western|sci-?fi|dokument|sitcom|animovan|cestopis|koncert|balet|muzikal|zivotopisn|talk ?show|soutezn|sutazn)\w*/g;
-const zanreZTextu = (hladky: string): string[] => [...hladky.matchAll(ISTE)].map((m) => m[0]);
-const IBA_PRI_DIELE = /\b(?:dram(?:a|at|e|u|y|aticky|aticka)\b|fantasy|fantazijn|akcn|rodinn|sitkom|publicisti|serial|kreslen|oper[ayu]\b|valecn|vojnov|dobrodruzn|romantick|historick|detektivn|kriminaln)\w*/g;
-const PRIRODA = /\b(?:prirod|zvirat|zvirec|zvierat|zvierac|divocin)\w*/;
-const ZA_KATEGORIU: Record<string, string> = { sitkom: 'sitcom', veselohr: 'komedia', muzikal: 'hudba', talk: 'talkshow', kriminaln: 'krimi', soutezn: 'soutez', sutazn: 'sutaz' };
-/** Dlhé vysielania, ktoré filmom nie sú. */
-const NIE_FILM = /\b(?:koncert|balet|silvest|galavecer|gala|finale|superstar|studio|prenos|zive|nazivo|omsa|mse|bohosluzb|volb|volby|pecie|peceme|vysielani|vysilani|panorama|teleshopping)\w*/;
-
-/** Kategórie z bežnej vety opisu. Rok v zátvorke prezrádza, že ide o dielo. */
-function kategorieZOpisu(p: Polozka, rok: number | undefined, minuty: number): string[] {
-  const text = hladkaj(`${p.nazov}. ${p.podnazov ?? ''}. ${(p.opis ?? '').slice(0, 600)}`);
-  // Veta s rokom hovorí presne, čo to je: „Britský kriminálny seriál (2013)“ filmom nie je.
-  const pred = hladkaj(p.opis ?? '').split(`(${rok})`), veta = rok ? pred.slice(0, -1).join(' ').split(/[.!?] /).pop()!.slice(-160) : '';
-  const najdi = (t: string) => [...t.matchAll(ISTE), ...t.matchAll(IBA_PRI_DIELE)].map((m) => m[0]);
-  const zVety = najdi(veta);
-  const slova = zVety.length ? zVety : [...text.matchAll(ISTE), ...text.slice(0, 90).matchAll(IBA_PRI_DIELE)].map((m) => m[0]);
-  const v = [...new Set(slova.map((x) => Object.entries(ZA_KATEGORIU).find(([k]) => x.startsWith(k))?.[1] ?? x))];
-  const dielo = rok !== undefined || /\bfilm(?:u|y|e)?\b/.test(text);
-  const inyTvar = /\b(?:serial|sitcom|sitkom|relaci|publicisti|show|sou|magazin|cyklus)\w*/.test(veta);
-  if (p.cast === undefined && !inyTvar && minuty >= (dielo ? 70 : 80) && !NIE_FILM.test(text.slice(0, 160))) v.push('film');
-  if (!v.length && PRIRODA.test(text)) v.push('priroda');
-  return v;
-}
 
 /** „klasické americké komedie“: krajina je prídavné meno tesne pred žánrom. */
 function krajinyZOpisu(opis: string): string[] {

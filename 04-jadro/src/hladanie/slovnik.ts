@@ -69,5 +69,9 @@ export function najdiDruh(kategorie: string[], minuty: number, maCast: boolean):
   return !zanre.length ? 'zabava' : minuty >= 75 ? 'film' : zanre.some((z) => HRANE.has(z)) ? 'serial' : 'zabava';
 }
 
+/** Povedali kategórie, o čo ide? „Zábava“ sa nepočíta, súbory ňou označujú aj správy. */
+export const suKategorieJasne = (kategorie: string[]): boolean =>
+  kategorie.some((k) => slova(k).some((s) => DRUHY.some((d) => d.id !== 'zabava' && d.vzor.test(s)) || ZANRE.some((z) => z.vzor.test(s))));
+
 export const nazovZanru = (id: string) => ZANRE.find((z) => z.id === id)?.nazov ?? id;
 export const nazovDruhu = (id: Druh) => DRUHY.find((d) => d.id === id)!.nazov;

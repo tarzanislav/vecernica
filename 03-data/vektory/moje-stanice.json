@@ -1,0 +1,355 @@
+{
+ "poznamka": "Ten istý výber staníc vo viacerých programoch. Stanica sa hľadá podľa idStanice, potom podľa názvu, pole stanica platí iba v programe, ktorý súbor zapísal. null = čitateľ stanicu nemá, čaká na svojom mieste a v jeho súbore sa vráti bez zmeny. predSpojenim = vlastný zoznam zostavil človek skôr, než sa programy spojili; vtedy sa zoznamy spoja, najprv stanice z Večernice.",
+ "subor": {
+  "format": "moje-stanice",
+  "verzia": 1,
+  "zmenene": 1798460000,
+  "stanice": [
+   {
+    "stanica": "7",
+    "idStanice": "sk.javor",
+    "nazovStanice": "Javor"
+   },
+   {
+    "stanica": "12",
+    "nazovStanice": "Lesná"
+   },
+   {
+    "stanica": "30",
+    "idStanice": "pl.vzdialena",
+    "nazovStanice": "Vzdialená"
+   },
+   {
+    "stanica": "8",
+    "idStanice": "sk.javor",
+    "nazovStanice": "Javor HD"
+   },
+   {
+    "stanica": "15",
+    "idStanice": "cz.horska",
+    "nazovStanice": "Horská HD"
+   },
+   {
+    "stanica": "99"
+   },
+   {
+    "stanica": "12",
+    "nazovStanice": "Lesná"
+   }
+  ]
+ },
+ "vysledok": {
+  "zmenene": 1798460000,
+  "stanice": [
+   {
+    "stanica": "7",
+    "idStanice": "sk.javor",
+    "nazovStanice": "Javor"
+   },
+   {
+    "stanica": "12",
+    "nazovStanice": "Lesná"
+   },
+   {
+    "stanica": "30",
+    "idStanice": "pl.vzdialena",
+    "nazovStanice": "Vzdialená"
+   },
+   {
+    "stanica": "8",
+    "idStanice": "sk.javor",
+    "nazovStanice": "Javor HD"
+   },
+   {
+    "stanica": "15",
+    "idStanice": "cz.horska",
+    "nazovStanice": "Horská HD"
+   }
+  ],
+  "vynechane": 1
+ },
+ "mame": [
+  {
+   "id": "a",
+   "nazov": "Horská",
+   "krajina": "CZ",
+   "poradie": 1,
+   "idStanice": "cz.horska"
+  },
+  {
+   "id": "b",
+   "nazov": "Lesná HD",
+   "poradie": 4
+  },
+  {
+   "id": "c",
+   "nazov": "Javor",
+   "krajina": "SK",
+   "poradie": 1,
+   "idStanice": "sk.javor"
+  }
+ ],
+ "priradenie": [
+  "c",
+  "b",
+  null,
+  null,
+  "a"
+ ],
+ "platia": [
+  {
+   "vlastny": {
+    "zmenene": 5,
+    "stanice": [
+     {
+      "stanica": "b",
+      "nazovStanice": "Lesná"
+     }
+    ]
+   },
+   "cudzi": {
+    "zmenene": 6,
+    "stanice": [
+     {
+      "stanica": "a",
+      "idStanice": "cz.horska",
+      "nazovStanice": "Horská"
+     }
+    ]
+   },
+   "platia": "cudzie"
+  },
+  {
+   "vlastny": {
+    "zmenene": 6,
+    "stanice": [
+     {
+      "stanica": "b",
+      "nazovStanice": "Lesná"
+     }
+    ]
+   },
+   "cudzi": {
+    "zmenene": 5,
+    "stanice": [
+     {
+      "stanica": "a",
+      "idStanice": "cz.horska",
+      "nazovStanice": "Horská"
+     }
+    ]
+   },
+   "platia": "vlastne"
+  },
+  {
+   "vlastny": {
+    "zmenene": 5,
+    "stanice": [
+     {
+      "stanica": "b",
+      "nazovStanice": "Lesná"
+     }
+    ]
+   },
+   "cudzi": {
+    "zmenene": 5,
+    "stanice": [
+     {
+      "stanica": "a",
+      "idStanice": "cz.horska",
+      "nazovStanice": "Horská"
+     }
+    ]
+   },
+   "platia": "vlastne"
+  },
+  {
+   "vlastny": {
+    "zmenene": 0,
+    "stanice": []
+   },
+   "cudzi": {
+    "zmenene": 0,
+    "stanice": [
+     {
+      "stanica": "a",
+      "idStanice": "cz.horska",
+      "nazovStanice": "Horská"
+     }
+    ]
+   },
+   "platia": "cudzie"
+  },
+  {
+   "vlastny": {
+    "zmenene": 0,
+    "stanice": [
+     {
+      "stanica": "b",
+      "nazovStanice": "Lesná"
+     }
+    ]
+   },
+   "cudzi": {
+    "zmenene": 0,
+    "stanice": []
+   },
+   "platia": "vlastne"
+  },
+  {
+   "vlastny": {
+    "zmenene": 5,
+    "stanice": [
+     {
+      "stanica": "b",
+      "nazovStanice": "Lesná"
+     }
+    ]
+   },
+   "cudzi": {
+    "zmenene": 6,
+    "stanice": []
+   },
+   "platia": "cudzie"
+  },
+  {
+   "vlastny": {
+    "zmenene": 6,
+    "stanice": []
+   },
+   "cudzi": {
+    "zmenene": 5,
+    "stanice": [
+     {
+      "stanica": "a",
+      "idStanice": "cz.horska",
+      "nazovStanice": "Horská"
+     }
+    ]
+   },
+   "platia": "vlastne"
+  },
+  {
+   "vlastny": {
+    "zmenene": 0,
+    "stanice": [
+     {
+      "stanica": "b",
+      "nazovStanice": "Lesná"
+     }
+    ],
+    "predSpojenim": true
+   },
+   "cudzi": {
+    "zmenene": 0,
+    "stanice": [
+     {
+      "stanica": "a",
+      "idStanice": "cz.horska",
+      "nazovStanice": "Horská"
+     }
+    ]
+   },
+   "platia": "spojit",
+   "spolu": {
+    "zmenene": 1,
+    "stanice": [
+     {
+      "stanica": "b",
+      "nazovStanice": "Lesná"
+     },
+     {
+      "stanica": "a",
+      "idStanice": "cz.horska",
+      "nazovStanice": "Horská"
+     }
+    ]
+   }
+  },
+  {
+   "vlastny": {
+    "zmenene": 0,
+    "stanice": [
+     {
+      "stanica": "b",
+      "nazovStanice": "Lesná"
+     }
+    ],
+    "predSpojenim": true
+   },
+   "cudzi": {
+    "zmenene": 9,
+    "stanice": [
+     {
+      "stanica": "a",
+      "idStanice": "cz.horska",
+      "nazovStanice": "Horská"
+     }
+    ]
+   },
+   "platia": "spojit",
+   "spolu": {
+    "zmenene": 10,
+    "stanice": [
+     {
+      "stanica": "b",
+      "nazovStanice": "Lesná"
+     },
+     {
+      "stanica": "a",
+      "idStanice": "cz.horska",
+      "nazovStanice": "Horská"
+     }
+    ]
+   }
+  },
+  {
+   "vlastny": {
+    "zmenene": 0,
+    "stanice": [
+     {
+      "stanica": "b",
+      "nazovStanice": "Lesná"
+     }
+    ],
+    "predSpojenim": true
+   },
+   "cudzi": {
+    "zmenene": 0,
+    "stanice": []
+   },
+   "platia": "vlastne"
+  },
+  {
+   "vlastny": {
+    "zmenene": 0,
+    "stanice": [
+     {
+      "stanica": "b",
+      "nazovStanice": "Lesná"
+     }
+    ],
+    "predSpojenim": true
+   },
+   "cudzi": {
+    "zmenene": 9,
+    "stanice": [
+     {
+      "stanica": "12",
+      "nazovStanice": "Lesná HD"
+     }
+    ]
+   },
+   "platia": "spojit",
+   "spolu": {
+    "zmenene": 9,
+    "stanice": [
+     {
+      "stanica": "12",
+      "nazovStanice": "Lesná HD"
+     }
+    ]
+   }
+  }
+ ]
+}

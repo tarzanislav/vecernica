@@ -15,7 +15,7 @@ export const TEMY: { id: Tema; nazov: string }[] = [
   { id: 'film', nazov: 'Celovečerné filmy' }, { id: 'komedia', nazov: 'Komédie' }, { id: 'krimi', nazov: 'Krimi a detektívky' },
   { id: 'biografia', nazov: 'Biografie' }, { id: 'umenie', nazov: 'Umelecké a klubové' },
   { id: 'rozpravka', nazov: 'Rozprávky' }, { id: 'deti', nazov: 'Pre deti' }, { id: 'dokument', nazov: 'Dokumenty' },
-  { id: 'serial', nazov: 'Ostatné seriály' }, { id: 'sport', nazov: 'Šport' }, { id: 'spravy', nazov: 'Správy' }, { id: 'zabava', nazov: 'Zábava' },
+  { id: 'serial', nazov: 'Ostatné seriály' }, { id: 'sport', nazov: 'Šport' }, { id: 'spravy', nazov: 'Správy' }, { id: 'zabava', nazov: 'Zábava a ostatné' },
 ];
 /** Užšie delenie dokumentov podľa žánru. */
 export const PODTEMY: Partial<Record<Tema, [zaner: string, nazov: string][]>> = {

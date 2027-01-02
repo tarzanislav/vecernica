@@ -22,7 +22,8 @@ Kresby a ikony v `02-dizajn/kresby`, obrazy v `02-dizajn/obrazy`, maľby vizáž
 
 | Súčasť | Autor | Licencia |
 | --- | --- | --- |
-| overenie podpisu vydaní, `06-aplikacie/pocitac/zdroj/src/sifry` | Copyright 2026 autori projektu ORCHIDEA; skrátené na SHA-256 a ECDSA P-256, upravené testy a názvy | Apache-2.0 |
+| dvojitý podpis vydaní, `06-aplikacie/pocitac/podpis/src` | Copyright 2026 autori projektu ORCHIDEA; skrátené na P-384 a SLH-DSA, upravené testy, kontext a názvy | Apache-2.0 |
+| prenos medzi počítačmi, `06-aplikacie/pocitac/zdroj/src/vymena` (kód domácnosti, šifrovaný obal, zosúladenie so službou, skúšky) a vzory `zdroj/testy/vymena-sifrovanie.json` | Copyright 2026 autori projektu ORCHIDEA; prepísané na JSON knižnice serde a šifry systému Windows, skrátené vzory, upravené skúšky a názvy | Apache-2.0 |
 | Tauri a knižnice jazyka Rust, na ktorých stojí okno programu | jednotliví autori | najmä MIT a Apache-2.0, niektoré MPL-2.0 |
 | zavádzač WebView2 | Copyright Microsoft Corporation | BSD, text v `licencie/BSD-WebView2-SDK.txt` |
 

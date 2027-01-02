@@ -27,7 +27,7 @@ export function pripojenieHistry(): HTMLElement {
   return plocha;
 }
 
-/** Priečinok pre relácie na stiahnutie. S `potom` sa volí prvý raz a hneď sa doň uloží. */
+/** Priečinok pre relácie na stiahnutie. S `potom` sa po potvrdení hneď doň uloží. */
 export function priecinokVyberu(potom?: () => void): HTMLElement {
   const plocha = h('div', {});
   const urob = async (volba: 'potvrd' | 'zmen') => {
@@ -38,7 +38,7 @@ export function priecinokVyberu(potom?: () => void): HTMLElement {
   function kresli(): void {
     const s = most.vyber!;
     vymen(plocha, h('p', { class: 'cestaPriecinka' }, s.priecinok || 'Priečinok s videami sa nenašiel, vyber si iný.'),
-      h('div', { class: 'volba' }, potom && !!s.priecinok && h('button', { class: 'tl hlavne', onclick: () => void urob('potvrd') }, 'Ukladať sem'),
+      h('div', { class: 'volba' }, !s.nastaveny && !!s.priecinok && h('button', { class: 'tl hlavne', onclick: () => void urob('potvrd') }, 'Ukladať sem'),
         h('button', { class: 'tl', onclick: () => void urob('zmen') }, 'Vybrať iný priečinok')));
   }
   kresli();

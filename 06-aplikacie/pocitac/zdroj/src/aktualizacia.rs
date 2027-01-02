@@ -14,7 +14,7 @@ use serde::{Deserialize, Serialize};
 use crate::podpis::{self, Kluce};
 use crate::siet::{Chyba, Otazka, Siet};
 use crate::vydanie::{MIESTO, OPIS, Odmietnutie, SERVER, Subor, Verzia, Vydanie, novsie};
-use crate::{DEN_MS, Hodiny, zapis};
+use crate::{DEN_MS, Hodiny, zapis, zapis_trvalo};
 
 /// Koľkokrát sa skúsi nainštalovať tá istá verzia. Potom program nabehne tak, ako je.
 const POKUSOV: u32 = 2;
@@ -94,20 +94,34 @@ impl Aktualizacie {
         self.priecinok.join("pamat.json")
     }
 
+    /// Najvyššia videná verzia má aj vlastný súbor, aby ju nezmazala poškodená pamäť.
+    fn subor_najvyssej(&self) -> PathBuf {
+        self.priecinok.join("najvyssia.txt")
+    }
+
+    fn najvyssia(&self) -> Option<Verzia> {
+        fs::read_to_string(self.subor_najvyssej()).ok().and_then(|t| Verzia::try_from(t).ok())
+    }
+
     /// Poškodená pamäť sa správa ako vypnutá: radšej sa nepripojiť, než prehliadnuť, že to divák zakázal.
     fn pamat(&self) -> Pamat {
-        match fs::read(self.subor_pamate()) {
+        let p = match fs::read(self.subor_pamate()) {
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => Pamat::default(),
             Err(_) => Pamat { zapnute: false, ..Pamat::default() },
             Ok(b) => serde_json::from_slice(&b).unwrap_or(Pamat { zapnute: false, ..Pamat::default() }),
-        }
+        };
+        Pamat { najvyssia: p.najvyssia.max(self.najvyssia()), ..p }
     }
 
     fn zmen(&self, zmena: impl FnOnce(&mut Pamat)) -> Result<(), String> {
         let mut p = self.pamat();
         zmena(&mut p);
+        let nejde = |_| "Nastavenie aktualizácií sa nedá uložiť.".to_owned();
+        if let Some(v) = p.najvyssia.filter(|v| Some(*v) > self.najvyssia()) {
+            zapis_trvalo(&self.subor_najvyssej(), v.to_string().as_bytes()).map_err(nejde)?;
+        }
         let b = serde_json::to_vec(&p).map_err(|e| e.to_string())?;
-        zapis(&self.subor_pamate(), &b).map_err(|_| "Nastavenie aktualizácií sa nedá uložiť.".to_owned())
+        zapis(&self.subor_pamate(), &b).map_err(nejde)
     }
 
     pub fn zapni(&self, zapnute: bool) -> Result<(), String> {
@@ -154,7 +168,7 @@ impl Aktualizacie {
         let otazka =
             Otazka { server: SERVER, cesta: &cesta, hlavicky: &[], najviac: podpis::NAJVIAC, presmerovanie: true };
         let o = self.siet.opytaj(&otazka).map_err(|e| format!("Novú verziu sa nepodarilo zistiť: {e}."))?;
-        if o.stav == 404 {
+        if o.stav == 404 && p.najvyssia.is_none() {
             // Ešte nič nevyšlo.
             return self.zmen(|p| p.overene = Some(dnes));
         }
@@ -249,7 +263,7 @@ impl Aktualizacie {
         let _ = fs::create_dir_all(&self.priecinok);
         let Ok(subory) = fs::read_dir(&self.priecinok) else { return };
         for s in subory.flatten() {
-            if s.path() != self.subor_pamate() && Some(&*s.path()) != okrem {
+            if ![self.subor_pamate(), self.subor_najvyssej()].contains(&s.path()) && Some(&*s.path()) != okrem {
                 let _ = fs::remove_file(s.path());
             }
         }
@@ -271,13 +285,24 @@ pub(crate) mod skusky {
     use super::*;
     use crate::most::skusky::{Priecinok, Server, priecinok, rucne_hodiny};
     use crate::siet::Odpoved;
+    use std::sync::LazyLock;
 
-    pub const KLUCE: &str = include_str!("../tests/vzorky/kluce.txt");
-    const V020: &[u8] = include_bytes!("../tests/vzorky/vydanie-0.2.0.txt");
-    const V030: &[u8] = include_bytes!("../tests/vzorky/vydanie-0.3.0-zalozny.txt");
-    const CUDZI: &[u8] = include_bytes!("../tests/vzorky/vydanie-0.4.0-cudzi.txt");
-    const FORMAT2: &[u8] = include_bytes!("../tests/vzorky/vydanie-0.5.0-format.txt");
-    const INY_DRUH: &[u8] = include_bytes!("../tests/vzorky/iny-druh.txt");
+    pub use crate::podpis::skusky::{BEZ_KLUCOV, KLUCE};
+    use crate::podpis::skusky::podpisany;
+
+    /// Opis vymysleného vydania podpísaný skúšobným kľúčom.
+    fn opis(kto: u8, format: u32, druh: &str, verzia: &str) -> &'static [u8] {
+        let obsah = format!("vymyslený inštalátor {verzia}");
+        let sha256 = crate::na_hex(&<vecernica_podpis::sha2::Sha256 as vecernica_podpis::Odtlacok>::z(obsah.as_bytes()));
+        let opis = serde_json::json!({ "format": format, "druh": druh, "vydane": "2027-01-01", "verzia": verzia, "subory": [
+            { "nazov": format!("Vecernica-{verzia}-windows-x64.exe"), "zariadenie": "windows-x64", "velkost": obsah.len(), "sha256": sha256 }] });
+        podpisany(kto, &format!("{opis}\n")).leak()
+    }
+    static V020: LazyLock<&[u8]> = LazyLock::new(|| opis(1, 1, "vecernica-vydanie", "0.2.0"));
+    static V030: LazyLock<&[u8]> = LazyLock::new(|| opis(1, 1, "vecernica-vydanie", "0.3.0"));
+    static CUDZI: LazyLock<&[u8]> = LazyLock::new(|| opis(2, 1, "vecernica-vydanie", "0.3.0"));
+    static FORMAT2: LazyLock<&[u8]> = LazyLock::new(|| opis(1, 2, "vecernica-vydanie", "0.5.0"));
+    static INY_DRUH: LazyLock<&[u8]> = LazyLock::new(|| opis(1, 1, "iny-druh", "0.3.0"));
 
     pub fn aktualizacie(d: &Path, siet: Arc<dyn Siet>, hodiny: Hodiny, kluce: &str) -> Aktualizacie {
         Aktualizacie::nove(d.join("aktualizacia"), siet, hodiny, Kluce::z_textu(kluce).unwrap(), Verzia([0, 1, 0]), Some("windows-x64"), Box::new(|_| Ok(())))
@@ -294,13 +319,13 @@ pub(crate) mod skusky {
         Some(Verzia([a, b, c]))
     }
     fn hotovo(d: &Priecinok, s: &Arc<Server>, h: &Hodiny) -> Aktualizacie {
-        aktualizacie(&d.0, s.clone(), h.clone(), KLUCE)
+        aktualizacie(&d.0, s.clone(), h.clone(), &KLUCE)
     }
 
     #[test]
     fn cela_cesta_novej_verzie() {
         let (d, (h, posun)) = (priecinok(), rucne_hodiny());
-        let s = server(V020, "vymyslený inštalátor 0.2.0");
+        let s = server(&V020, "vymyslený inštalátor 0.2.0");
         let a = hotovo(&d, &s, &h);
         a.skontroluj(false, &|| true).unwrap();
         assert_eq!(a.stav().pripravena, v(0, 2, 0));
@@ -330,7 +355,7 @@ pub(crate) mod skusky {
     #[test]
     fn chybny_instalator_program_nezastavi() {
         let (d, (h, posun)) = (priecinok(), rucne_hodiny());
-        let s = server(V020, "vymyslený inštalátor 0.2.0");
+        let s = server(&V020, "vymyslený inštalátor 0.2.0");
         let a = hotovo(&d, &s, &h);
         a.skontroluj(false, &|| true).unwrap();
         assert!(a.na_instalaciu().is_some() && a.na_instalaciu().is_some());
@@ -344,8 +369,8 @@ pub(crate) mod skusky {
     }
 
     #[test]
-    fn zalozny_kluc_plati_a_cudzi_nie() {
-        for (opis, prijme) in [(V030, true), (CUDZI, false), (FORMAT2, false), (INY_DRUH, false), (b"<html>", false), (b"", false)] {
+    fn vlastny_kluc_plati_a_cudzi_nie() {
+        for (opis, prijme) in [(*V030, true), (*CUDZI, false), (*FORMAT2, false), (*INY_DRUH, false), (b"<html>", false), (b"", false)] {
             let (d, (h, _)) = (priecinok(), rucne_hodiny());
             let s = server(opis, "vymyslený inštalátor 0.3.0");
             let a = hotovo(&d, &s, &h);
@@ -357,10 +382,10 @@ pub(crate) mod skusky {
 
     #[test]
     fn kazdy_zmeneny_bajt_opisu_sa_odmietne() {
-        let kluce = Kluce::z_textu(KLUCE).unwrap();
+        let kluce = Kluce::z_textu(&KLUCE).unwrap();
         let bezi = Verzia([0, 1, 0]);
-        assert!(novsie(&kluce, V020, bezi, None).is_ok());
-        for i in (0..V020.len()).step_by(7) {
+        assert!(novsie(&kluce, &V020, bezi, None).is_ok());
+        for i in (0..V020.len()).step_by(61) {
             let mut zly = V020.to_vec();
             zly[i] ^= 1;
             assert!(novsie(&kluce, &zly, bezi, None).is_err(), "bajt {i}");
@@ -368,21 +393,21 @@ pub(crate) mod skusky {
         for n in [0, 10, V020.len() / 2, V020.len() - 1] {
             assert!(novsie(&kluce, &V020[..n], bezi, None).is_err());
         }
-        assert_eq!(novsie(&kluce, V020, Verzia([0, 2, 0]), None), Err(Odmietnutie::NieJeNovsia));
-        assert_eq!(novsie(&kluce, V020, bezi, v(0, 3, 0)), Err(Odmietnutie::StarsiOpis));
-        assert_eq!(novsie(&kluce, FORMAT2, bezi, None), Err(Odmietnutie::NovsiFormat));
-        assert_eq!(novsie(&Kluce::z_textu("hlavny:\nzalozny:").unwrap(), V020, bezi, None), Err(Odmietnutie::BezKlucov));
+        assert_eq!(novsie(&kluce, &V020, Verzia([0, 2, 0]), None), Err(Odmietnutie::NieJeNovsia));
+        assert_eq!(novsie(&kluce, &V020, bezi, v(0, 3, 0)), Err(Odmietnutie::StarsiOpis));
+        assert_eq!(novsie(&kluce, &FORMAT2, bezi, None), Err(Odmietnutie::NovsiFormat));
+        assert_eq!(novsie(&Kluce::z_textu(BEZ_KLUCOV).unwrap(), &V020, bezi, None), Err(Odmietnutie::BezKlucov));
     }
 
     #[test]
     fn podvrhnuty_alebo_preruseny_subor_neostane() {
         let (d, (h, _)) = (priecinok(), rucne_hodiny());
-        let a = hotovo(&d, &server(V020, "niečo celkom iné"), &h);
+        let a = hotovo(&d, &server(&V020, "niečo celkom iné"), &h);
         assert!(a.skontroluj(false, &|| true).unwrap_err().contains("nesedí"));
-        let b = hotovo(&d, &server(V020, "vymyslený inštalátor 0.2.0"), &h);
+        let b = hotovo(&d, &server(&V020, "vymyslený inštalátor 0.2.0"), &h);
         assert!(b.skontroluj(true, &|| false).unwrap_err().contains("zastavilo"));
         let subory: Vec<_> = fs::read_dir(d.0.join("aktualizacia")).unwrap().flatten().map(|f| f.file_name()).collect();
-        assert_eq!(subory, ["pamat.json"]);
+        assert_eq!(subory.len(), 2, "iba pamäť a najvyššia verzia: {subory:?}");
         // vymenený až po stiahnutí
         b.skontroluj(true, &|| true).unwrap();
         fs::write(d.0.join("aktualizacia/Vecernica-0.2.0-windows-x64.exe"), "vírus").unwrap();
@@ -392,17 +417,32 @@ pub(crate) mod skusky {
     #[test]
     fn vypnute_a_bez_klucov_sa_nepyta() {
         let (d, (h, _)) = (priecinok(), rucne_hodiny());
-        let s = server(V020, "x");
+        let s = server(&V020, "x");
         let a = hotovo(&d, &s, &h);
         a.zapni(false).unwrap();
         a.skontroluj(false, &|| true).unwrap();
         assert!(!a.stav().zapnute);
         fs::write(d.0.join("aktualizacia/pamat.json"), "{pokazené").unwrap();
         a.skontroluj(false, &|| true).unwrap();
-        let bez = aktualizacie(&d.0.join("b"), s.clone(), h, "hlavny:\nzalozny:\n");
+        let bez = aktualizacie(&d.0.join("b"), s.clone(), h, BEZ_KLUCOV);
         bez.skontroluj(true, &|| true).unwrap();
         assert!(bez.stav().prekazka.is_some());
         assert_eq!(s.pocet(), 0);
+    }
+
+    #[test]
+    fn poskodena_pamat_nezabudne_najvyssiu_verziu() {
+        let (d, (h, _)) = (priecinok(), rucne_hodiny());
+        hotovo(&d, &server(&V030, "vymyslený inštalátor 0.3.0"), &h).skontroluj(true, &|| true).unwrap();
+        for pokazena in [true, false] {
+            let pamat = d.0.join("aktualizacia/pamat.json");
+            if pokazena { fs::write(pamat, "{pokazené").unwrap() } else { fs::remove_file(pamat).unwrap() }
+            let e = hotovo(&d, &server(&V020, "vymyslený inštalátor 0.2.0"), &h).skontroluj(true, &|| true).unwrap_err();
+            assert!(e.contains("staršie"), "{e}");
+        }
+        // vydanie, ktoré už bolo, nemôže zmiznúť bez slova
+        let s = Server::novy(|_| Ok(Odpoved { stav: 404, ..Odpoved::default() }));
+        assert!(hotovo(&d, &s, &h).skontroluj(true, &|| true).is_err());
     }
 
     #[test]

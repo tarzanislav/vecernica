@@ -1,4 +1,6 @@
 # Verejné kľúče, ktorými si program overí, že nová verzia je naozaj od vlastníka projektu.
-# Riadky vypíše 09-nastroje/vytvor-kluce.ps1. Kým sú prázdne, program sa sám neaktualizuje.
-hlavny:
-zalozny:
+# Každé vydanie má dva podpisy, ECDSA P-384 a SLH-DSA-SHA2-128s, a platia iba spolu.
+# Kľúče vytvoril vlastník na svojom počítači 1. 1. 2027. Tajné časti z neho neodišli.
+odtlacok=e436-dbbc-83ba-ebc8
+p384=044d1f52b2dd1dcf2462a036a4c86142269e552ce16f7d89ede451057824f309a88ae650af24685d08a2a61ccab5f7014093e2c56b20a47760b26e55da3ec08647043944b5acf806624413021ef7fa68feda78faf022391be21f4d76be3e232896
+slhdsa=b6d4cab929520a293ddf5699ebe8aaec5c523470b64e1d1fd4d784ccf8219775

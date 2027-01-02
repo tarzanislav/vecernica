@@ -4,12 +4,22 @@ import { CHODY, hhmm, kalendar, klucTitulu, pozvanka, zlozJedalnicek } from '../
 import type { Chod, Jedlo } from '../../../04-jadro/index.ts';
 import { h, oznam, ulozSubor, znacka } from '../prvky/html.ts';
 import { ikona, kresbaChodu, prazdnyStav } from '../prvky/kresba.ts';
-import { cislo, denSlovom, jeChcene, jeVidene, minuty, popisPreCitacku, trvanie } from '../prvky/spolocne.ts';
+import { cislo, denSlovom, jeChcene, jeVidene, minuty, popisPreCitacku, rokDiela, trvanie } from '../prvky/spolocne.ts';
 import { nazovStanice, p, polnocDna, sitoObdobia, uloz, volby } from '../stav.ts';
 import { vecer } from './ostatne.ts';
 
 const prekresli = (e: Event) => (e.target as HTMLElement).dispatchEvent(new CustomEvent('prekresli', { bubbles: true }));
 const nazovChodu = (c: Chod) => CHODY.find((x) => x.id === c)!.nazov;
+
+/** Zloží jedálniček na dané dni z daných relácií podľa zoznamov a staníc diváka. */
+export function zlozPlan(relacie: Relacia[], dni: number[], chody: Chod[]): Jedlo[][] {
+  const obl = new Set(volby.oblubene);
+  return zlozJedalnicek(relacie, {
+    dni: dni.map(polnocDna), chody, teraz: p.teraz, pripnute: p.pripnute, vynechane: p.vynechane, umelecka: (s) => p.umelecke.has(s),
+    bonus: (r) => (jeChcene(r) ? 0.9 : 0) - (jeVidene(r) ? 0.9 : 0) + (obl.has(r.stanica) ? 0.12 : 0),
+    dovod: (r) => (jeChcene(r) ? 'Čaká v tvojom zozname Chcem vidieť.' : undefined),
+  });
+}
 
 /** Odporúčanie na večer, deň alebo týždeň naprieč stanicami. */
 export function jedalnicek(): HTMLElement {
@@ -22,13 +32,8 @@ export function jedalnicek(): HTMLElement {
   const prvy = Math.max(0, p.den);
   const dni = (tyzden ? [0, 1, 2, 3, 4, 5, 6] : [0]).map((d) => prvy + d).filter((d) => (p.dniData.get(d) ?? 0) > 0);
   const sito = sitoObdobia(prvy, prvy + 7);
-  const obl = new Set(volby.oblubene);
   const chody = tyzden ? j.tyzden : j.den;
-  const plan = zlozJedalnicek(p.relacie.filter((r) => r.do > p.teraz && (sito(r) || p.pripnute.has(r.id))), {
-    dni: dni.map(polnocDna), chody, teraz: p.teraz, pripnute: p.pripnute, vynechane: p.vynechane, umelecka: (s) => p.umelecke.has(s),
-    bonus: (r) => (jeChcene(r) ? 0.9 : 0) - (jeVidene(r) ? 0.9 : 0) + (obl.has(r.stanica) ? 0.12 : 0),
-    dovod: (r) => (jeChcene(r) ? 'Čaká v tvojom zozname Chcem vidieť.' : undefined),
-  });
+  const plan = zlozPlan(p.relacie.filter((r) => r.do > p.teraz && (sito(r) || p.pripnute.has(r.id))), dni, chody);
   const vsetko = plan.flat().map((x) => x.relacia).filter((r): r is Relacia => !!r);
 
   const kde = (r: Relacia) => `${hhmm(r.od)}, ${nazovStanice(r.stanica)}`;
@@ -44,7 +49,7 @@ export function jedalnicek(): HTMLElement {
     return h('li', { class: `jedlo${r ? '' : ' volny'}`, 'data-druh': r?.druh },
       h('span', { class: 'chod' }, sKresbou && kresbaChodu(x.chod), nazovChodu(x.chod)),
       r ? h('button', { class: 'jedloHlavne', 'data-relacia': r.id, 'aria-label': `${nazovChodu(x.chod)}: ${popisPreCitacku(r)}` }, h('b', {}, r.nazov),
-        h('span', { class: 'kde' }, znacka(r.druh), kde(r)), !tyzden && h('small', {}, [trvanie(minuty(r)), r.rok, r.hodnotenie !== undefined && cislo(r.hodnotenie)].filter(Boolean).join(' · '))) : null,
+        h('span', { class: 'kde' }, znacka(r.druh), kde(r)), !tyzden && h('small', {}, [trvanie(minuty(r)), rokDiela(r), r.hodnotenie !== undefined && cislo(r.hodnotenie)].filter(Boolean).join(' · '))) : null,
       h('p', { class: 'preco' }, x.preco),
       r && h('div', { class: 'vymena' }, x.ine.map((y) => h('button', { class: 'odkaz', onclick: vymen(r, y), 'aria-label': `Vymeniť za ${y.nazov}, ${kde(y)}` }, y.nazov)),
         h('button', { class: 'tl', 'aria-label': `Vymeniť ${r.nazov} za niečo iné`, onclick: vymen(r) }, 'Iné')));

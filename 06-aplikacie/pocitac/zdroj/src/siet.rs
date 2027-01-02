@@ -95,8 +95,13 @@ pub trait Siet: Send + Sync {
     /// Opýta sa a vráti celú odpoveď. Iba číta.
     fn opytaj(&self, otazka: &Otazka<'_>) -> Result<Odpoved, Chyba>;
 
-    /// Pošle údaje (POST) a vráti odpoveď. Jediný spôsob, ako sa dá na serveri niečo zmeniť.
+    /// Pošle údaje (POST) a vráti odpoveď.
     fn posli(&self, otazka: &Otazka<'_>, telo: &[u8]) -> Result<Odpoved, Chyba>;
+
+    /// Ľubovoľná metóda, iba pre prenos medzi počítačmi, ktorý si človek zapol.
+    fn volaj(&self, _metoda: &str, _otazka: &Otazka<'_>, _telo: &[u8]) -> Result<Odpoved, Chyba> {
+        Err(Chyba::Nedostupny("na tomto systéme to zatiaľ nejde".to_owned()))
+    }
 
     /// Stiahne súbor, ktorý má presne `velkost` bajtov. `dalej` povie, či pokračovať.
     fn stiahni(

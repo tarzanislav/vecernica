@@ -2,7 +2,7 @@
 import type { Relacia, Stanica } from '../../../03-data/schema/program.ts';
 import { hhmm, klucCasti, klucTitulu, nazovZanru, vahaRelacie, vahyDna, zviaz } from '../../../04-jadro/index.ts';
 import type { Vaha } from '../../../04-jadro/index.ts';
-import { jeZhoda, nazovStanice, p, volby } from '../stav.ts';
+import { jeZhoda, maTitul, nazovStanice, p, volby } from '../stav.ts';
 import { h, znacka } from './html.ts';
 
 export const minuty = (r: Relacia) => Math.round((r.do - r.od) / 60_000);
@@ -16,8 +16,8 @@ export const denSlovom = (t: number) => {
 /** To isté do vety: „ide v stredu 20:30“. */
 const V_DEN = ['v nedeľu', 'v pondelok', 'v utorok', 'v stredu', 'vo štvrtok', 'v piatok', 'v sobotu'];
 export const vDen = (t: number) => { const d = denSlovom(t); return /\d/.test(d) ? new Date(t).toLocaleDateString('sk-SK', { day: 'numeric', month: 'numeric' }) : /^(dnes|zajtra|včera)$/.test(d) ? d : V_DEN[new Date(t).getDay()]; };
-export const jeVidene = (r: Relacia) => { const k = klucTitulu(r), c = klucCasti(r); return volby.videne.includes(k) || (c !== undefined && volby.videne.includes(c)) || p.zoZoznamov.videne.has(k); };
-export const jeChcene = (r: Relacia) => volby.chcem.includes(klucTitulu(r)) || p.zoZoznamov.chcem.has(klucTitulu(r));
+export const jeVidene = (r: Relacia) => { const c = klucCasti(r); return maTitul('videne', klucTitulu(r)) || (c !== undefined && maTitul('videne', c)); };
+export const jeChcene = (r: Relacia) => maTitul('chcem', klucTitulu(r));
 /** Film alebo seriál, ktorý sa dá sledovať a hľadať v databázach. */
 export const jeTitul = (r: Relacia) => r.druh === 'film' || r.druh === 'serial' || !!r.tmdb;
 export const epizoda = (r: Relacia) => (r.seria || r.cast ? `${r.seria ? `${r.seria}. séria` : ''}${r.seria && r.cast ? ', ' : ''}${r.cast ? `${r.cast}. časť` : ''}` : '');
@@ -36,17 +36,23 @@ export function vaha(r: Relacia): Vaha {
   return vahy.get(r.id)!;
 }
 
-const FORMA: Record<Relacia['druh'], string> = { film: 'film', serial: 'seriál', sport: 'šport', dokument: 'dokument', deti: 'pre deti', spravy: 'správy', zabava: 'zábava', kultura: 'kultúra' };
-/** Druhý riadok pod názvom, všade v rovnakom poradí: forma, čo je nové, rok alebo časť, hodnotenie. */
+const FORMA: Record<Relacia['druh'], string> = { film: 'film', serial: 'seriál', sport: 'šport', dokument: 'dokument', deti: 'pre deti', spravy: 'správy', zabava: '', kultura: 'kultúra' };
+const SPRAVY_V_NAZVE = /spr[áa]v|zpr[áa]v|novin|počas|pocas/i;
+/** Rok patrí dielu. Pri správach, športe a pri tom, čo nevieme zaradiť, nič nehovorí. */
+export const rokDiela = (r: Relacia) => (r.druh === 'spravy' || r.druh === 'sport' || r.druh === 'zabava' ? undefined : r.rok);
+/**
+ * Druhý riadok pod názvom, všade v rovnakom poradí: forma, čo je nové, rok alebo časť, hodnotenie.
+ * Druh „zabava“ dostane aj všetko, čo program nezaradil, preto sa nepíše; riadok môže byť prázdny.
+ */
 export function udaje(r: Relacia): string[] {
   const zaner = r.zanre.length ? nazovZanru(r.zanre[0]).toLowerCase() : '';
   const vlastny = r.druh === 'film' || r.druh === 'dokument' || r.druh === 'deti' || (r.druh === 'serial' && !epizoda(r));
-  return [r.nazivo ? 'naživo' : (vlastny && zaner) || (r.druh === 'serial' && epizoda(r)) || FORMA[r.druh], r.premiera ? 'premiéra' : repriza(r) && 'repríza',
-    r.druh !== 'serial' && epizoda(r), r.rok && String(r.rok), r.hodnotenie !== undefined && `★\u00a0${cislo(r.hodnotenie)}`].filter((x): x is string => !!x);
+  return [r.nazivo ? 'naživo' : (vlastny && zaner) || (r.druh === 'serial' && epizoda(r)) || (!(r.druh === 'spravy' && SPRAVY_V_NAZVE.test(r.nazov)) && FORMA[r.druh]), r.premiera ? 'premiéra' : repriza(r) && 'repríza',
+    r.druh !== 'serial' && epizoda(r), rokDiela(r) && String(r.rok), r.hodnotenie !== undefined && `★\u00a0${cislo(r.hodnotenie)}`].filter((x): x is string => !!x);
 }
 
 /** Názov stanice je všade tlačidlo, ktoré otvorí jej program na celý týždeň. */
-export const menoStanice = (s: Stanica, trieda = '') => h('button', { class: `dvere ${trieda}`, 'data-stanica': s.id, 'aria-label': `${s.nazov}, celý program stanice` }, s.nazov, h('small', {}, s.krajina ?? ''));
+export const menoStanice = (s: Stanica, trieda = '') => h('button', { class: `dvere ${trieda}`, 'data-stanica': s.id, 'aria-label': `${s.nazov}, celý program stanice` }, h('span', {}, s.nazov), h('small', {}, s.krajina ?? ''));
 
 /** Bežala tá istá vec v poslednom mesiaci? Vie to iba náš vlastný archív, stanice to píšu málokedy. */
 export function repriza(r: Relacia): boolean {

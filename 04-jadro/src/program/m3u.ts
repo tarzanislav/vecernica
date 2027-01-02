@@ -38,7 +38,7 @@ export function adresaXtream(server: string, meno: string, heslo: string): strin
   return `${s}/xmltv.php?username=${encodeURIComponent(meno)}&password=${encodeURIComponent(heslo)}`;
 }
 
-const PRE_DOSPELYCH = /\b(?:erot\w*|xxx|adult\w*|porn\w*|dospel\w*)\b|18\s?\+/;
+export const PRE_DOSPELYCH = /\b(?:erot\w*|xxx|adult\w*|porn\w*|dospel\w*)\b|18\s?\+/;
 /** Ktoré stanice programu má divák vo svojom zozname; stanice pre dospelých zvlášť. */
 export function stanicePodlaM3u(stanice: Stanica[], zoznam: StanicaM3u[]): { mame: Set<string>; dospeli: Set<string>; bezProgramu: string[] } {
   const ids = new Set(stanice.map((s) => s.id));

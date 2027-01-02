@@ -36,6 +36,7 @@ Súbor s programom, zoznamy videného a nastavenia ostávajú v tvojom zariaden�
 - **Počasie** je iba vo verzii pre Windows a kým si nezvolíš obec, na nič sa nepýta. Potom pošle službe Open-Meteo súradnice zaokrúhlené asi na 10 km, meno obce nie.
 - **Histra** sa pýta iba na tvoje ťuknutie: keď v nej otváraš titul alebo načítavaš svoje zoznamy. Ak to povolíš, titul, ktorý si označíš na zhliadnutie, program pridá do súkromného zoznamu „Z TV programu – chcem vidieť“. Iné zoznamy nemení a nič neodoberá.
 - **Označené na stiahnutie** uloží ako súbor do priečinka, ktorý si zvolíš. Nikam ho neposiela.
+- **Viac počítačov** je predvolene vypnuté. Keď to zapneš, Môj program, Videné, Chcem vidieť a odporúčania idú na tvoj druhý počítač cez službu, ktorej adresu zadáš. Zašifrujú sa v počítači a prečítajú ich iba tvoje počítače. Služba vidí čas, veľkosť, počet záznamov a adresu IP. Program od poskytovateľa, zoznam jeho staníc, adresy ani prihlásenia sa neposielajú.
 - **Odkazy do databáz titulov** pošlú názov titulu až po kliknutí.
 
 Priečinok `sukromne` git ignoruje. Po `npm install` navyše strážca pred každým commitom hľadá program staníc, zoznamy a prístupy. Zachytí známe tvary, zaručiť všetko sa nedá (`09-nastroje/README.md`).

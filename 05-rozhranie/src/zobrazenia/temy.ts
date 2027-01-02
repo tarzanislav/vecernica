@@ -4,7 +4,7 @@ import { DNI_ARCHIVU, forma, hhmm, jeProdukcia, klucTitulu, PODTEMY, TEMY, temyR
 import type { Tema } from '../../../04-jadro/index.ts';
 import { h, znacka } from '../prvky/html.ts';
 import { ikona, IKONA_TEMY, prazdnyStav } from '../prvky/kresba.ts';
-import { cislo, denSlovom, vDen, jeVidene, popisPreCitacku } from '../prvky/spolocne.ts';
+import { cislo, denSlovom, vDen, jeVidene, popisPreCitacku, rokDiela } from '../prvky/spolocne.ts';
 import { nastavenie } from '../nastavenia.ts';
 import { nazovStanice, okno, p, polnocDna, sitoObdobia, uloz, volby } from '../stav.ts';
 
@@ -52,7 +52,7 @@ export function temy(): HTMLElement {
     return h('small', { class: 'aj' }, `aj ${ine.slice(0, 5).map((x) => `${vDen(x.od)}\u00a0${hhmm(x.od)}\u00a0${nazovStanice(x.stanica)}`).join(', ')}${ine.length > 5 ? ` a ešte ${ine.length - 5}×` : ''}`);
   };
   const polozka = ({ r, vsetky }: Titul) => h('button', { class: `titul${jeVidene(r) ? ' videne' : ''}`, 'data-relacia': r.id, 'data-druh': r.druh, 'aria-label': popisPreCitacku(r) },
-    h('span', { class: 'co' }, h('b', {}, r.nazov), h('small', {}, [r.rok, r.hodnotenie !== undefined && cislo(r.hodnotenie)].filter(Boolean).join(' · '))),
+    h('span', { class: 'co' }, h('b', {}, r.nazov), h('small', {}, [rokDiela(r), r.hodnotenie !== undefined && cislo(r.hodnotenie)].filter(Boolean).join(' · '))),
     h('span', { class: 'kde' }, znacka(r.druh), `${denSlovom(r.od)} ${hhmm(r.od)}, ${nazovStanice(r.stanica)}`, !vybrana && vsetky.length > 1 && h('small', {}, ` a ešte ${vsetky.length - 1}×`)), dalsie(r, vsetky));
 
   const casti = plne.filter((t) => !vybrana || t.id === vybrana).map((t) => {

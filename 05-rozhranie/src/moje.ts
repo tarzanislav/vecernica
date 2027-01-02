@@ -10,6 +10,9 @@ import { zoStranok } from './stranky.ts';
  */
 export const NAZOV_MOJE = 'od tvojho poskytovateľa';
 
+/** Zvýši sa, keď sa zmení čítanie súboru: uložené EPG sa potom raz prečíta znova, sťahovať ho netreba. */
+const CITANIE = 3;
+
 let nacitava = false;
 /** Načíta čerstvý program, ak nejaký je. Vráti, či divák vidí svoje EPG. */
 export async function obnovMojeEpg(zmena: () => void, hned = false, priebeh: (t: string) => void = () => {}): Promise<boolean> {
@@ -21,9 +24,9 @@ export async function obnovMojeEpg(zmena: () => void, hned = false, priebeh: (t:
     try { priebeh('Sťahujem program od poskytovateľa…'); await most.obnovEpg(hned ? 'hned' : 'denne'); } catch (e) { chyba = e; }
     const stiahnute = most.mojEpg?.stiahnute ?? 0;
     // Súbor, ktorý divák otvoril sám, nahradí až novší program od poskytovateľa.
-    if (stiahnute && (stiahnute !== volby.epgStiahnute || !p.zdroj.vlastny || zoStranok())) {
+    if (stiahnute && (stiahnute !== volby.epgStiahnute || volby.epgCitanie !== CITANIE || !p.zdroj.vlastny || zoStranok())) {
       await nacitajEpg(await most.mojProgram(), NAZOV_MOJE, priebeh, true);
-      volby.epgStiahnute = stiahnute;
+      volby.epgStiahnute = stiahnute; volby.epgCitanie = CITANIE;
       uloz(); zmena();
     }
     if (chyba && hned) throw chyba;

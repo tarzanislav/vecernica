@@ -2,6 +2,7 @@
 import type { Program } from '../../03-data/schema/program.ts';
 import { DNI_ARCHIVU, klucDna, pripojStarsie, rozdelNaDni, spojProgramy, zoradStanice } from '../../04-jadro/index.ts';
 import { p, polnocDna, pripravProgram, volby } from './stav.ts';
+import { TEST } from './rezim.ts';
 import { zoStranok } from './stranky.ts';
 import { trezor } from './trezor.ts';
 import { zapamatajZmeny } from './zmeny.ts';
@@ -15,6 +16,7 @@ const hranica = () => polnocDna(-DNI_ARCHIVU);
  * `celeDni` sú minulé dni, ktoré máme celé; ak sú dané, útržky susedných dní sa do archívu nedostanú.
  */
 export async function prijmiProgram(novy: Program, nazov: string, celeDni?: Set<string>): Promise<void> {
+  if (TEST) return; // medzi testovacie údaje sa skutočný program dostať nesmie
   const pokryte = new Set(novy.relacie.map((r) => klucDna(r.od)));
   if (p.zdroj.vlastny && p.zdroj.nazov === nazov) zapamatajZmeny(p.surovy.relacie, novy.relacie);
   p.surovy = p.zdroj.vlastny ? pripojStarsie(novy, p.surovy, hranica()) : novy;

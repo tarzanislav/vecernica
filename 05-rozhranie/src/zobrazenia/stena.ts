@@ -2,8 +2,8 @@
 import type { Relacia } from '../../../03-data/schema/program.ts';
 import { hhmm, klucTitulu, zviaz } from '../../../04-jadro/index.ts';
 import { h, oznam } from '../prvky/html.ts';
-import { cislo, jeChcene, jeTitul, jeVidene, vaha } from '../prvky/spolocne.ts';
-import { nazovStanice, p, polnocDna, volby } from '../stav.ts';
+import { cislo, jeChcene, jeTitul, jeVidene, rokDiela, vaha } from '../prvky/spolocne.ts';
+import { nazovStanice, p, pocetTitulov, polnocDna, volby } from '../stav.ts';
 
 /**
  * Týždeň na stenu: jeden list A4 na šírku, sedem stĺpcov, v každom to najlepšie z večera.
@@ -11,7 +11,7 @@ import { nazovStanice, p, polnocDna, volby } from '../stav.ts';
  */
 const HODINA = 3_600_000, NAJVIAC = 11, OD = 17, DO = 24.5;
 
-function vyberDna(den: number): Relacia[] {
+export function vyberDna(den: number): Relacia[] {
   const od = polnocDna(den) + OD * HODINA, do_ = polnocDna(den) + DO * HODINA, moje = new Set(volby.oblubene);
   const body = (r: Relacia) => (jeChcene(r) ? 100 : 0) + vaha(r) * 10 + (r.hodnotenie ?? 5.5) - (jeVidene(r) ? 15 : 0);
   const videl = new Set<string>();
@@ -28,10 +28,10 @@ export function listNaStenu(): HTMLElement | null {
   const datum = (t: number) => new Date(t).toLocaleDateString('sk-SK', { day: 'numeric', month: 'numeric' });
   const moja = volby.oblubene.length > 0;
   return h('section', { id: 'stena' },
-    h('header', {}, h('h1', {}, 'Týždeň v televízii'), h('p', {}, `${datum(dni[0][0])} až ${datum(dni[6][0])}, ${moja ? 'Môj program' : 'všetky stanice'}, od ${OD}:00${volby.chcem.length ? '. ★ je z tvojho Chcem vidieť' : ''}`)),
+    h('header', {}, h('h1', {}, 'Týždeň v televízii'), h('p', {}, `${datum(dni[0][0])} až ${datum(dni[6][0])}, ${moja ? 'Môj program' : 'všetky stanice'}, od ${OD}:00${pocetTitulov('chcem') ? '. ★ je z tvojho Chcem vidieť' : ''}`)),
     h('div', { class: 'dniSteny' }, dni.map(([t, v]) => h('section', {}, h('h2', {}, new Date(t).toLocaleDateString('sk-SK', { weekday: 'long' }), h('small', {}, datum(t))),
       v.length ? v.map((r) => h('div', { class: `navrhSteny${vaha(r) === 3 || jeChcene(r) ? ' hlavny' : ''}`, 'data-druh': r.druh }, h('i', {}), h('b', {}, h('time', {}, hhmm(r.od)), ' ', jeChcene(r) && '★ ', zviaz(r.nazov)),
-        h('small', {}, [nazovStanice(r.stanica), r.druh === 'serial' ? [r.seria && `${r.seria}. s.`, r.cast && `${r.cast}. č.`].filter(Boolean).join(' ') : r.rok, r.druh !== 'serial' && r.hodnotenie !== undefined && cislo(r.hodnotenie)].filter(Boolean).join(' · ')))) : h('p', {}, 'Program zatiaľ nemáme.')))));
+        h('small', {}, [nazovStanice(r.stanica), r.druh === 'serial' ? [r.seria && `${r.seria}. s.`, r.cast && `${r.cast}. č.`].filter(Boolean).join(' ') : rokDiela(r), r.druh !== 'serial' && r.hodnotenie !== undefined && cislo(r.hodnotenie)].filter(Boolean).join(' · ')))) : h('p', {}, 'Program zatiaľ nemáme.')))));
 }
 
 export function vytlacTyzden(): void {

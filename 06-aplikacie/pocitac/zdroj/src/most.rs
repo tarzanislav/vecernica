@@ -19,7 +19,8 @@ use crate::{malby, pocasie};
 use crate::setrnost::{Co, DEN, Prislo, Setrnost, Vysledok, pokoj};
 use crate::siet::{Chyba, Otazka, Siet};
 use crate::trezor::{self, Trezor};
-use crate::vyber::{Priecinky, Vyber};
+use crate::vyber::{Druh, Priecinky, Vyber};
+use crate::vymena::Vymena;
 
 const NAJVIAC_ODPOVED: usize = 4 * 1024 * 1024;
 const NAJVIAC_EPG: u64 = 256 * 1024 * 1024;
@@ -81,6 +82,8 @@ pub struct Poziadavka<'a> {
     pub cesta: &'a str,
     /// Stránka Večernice posiela vlastnú hlavičku, cudzia by na ňu potrebovala povolenie.
     pub od_vecernice: bool,
+    /// Stránka je v testovacom režime.
+    pub test: bool,
     pub telo: &'a [u8],
 }
 
@@ -92,6 +95,8 @@ pub struct Odpoved {
     pub telo: Vec<u8>,
 }
 
+/// Adresa služby na prenos medzi počítačmi, keď ju pozná ten, kto program zostavuje. Človek ju potom nemusí písať.
+const SLUZBA: Option<&str> = option_env!("VECERNICA_SLUZBA");
 const JSON: &str = "application/json; charset=utf-8";
 /// Údaje nie sú stránka: ani keby sa otvorili priamo, nič sa z nich nespustí.
 const CSP_UDAJE: &str = "default-src 'none'; frame-ancestors 'none'; sandbox";
@@ -127,6 +132,9 @@ pub struct Most {
     moj_epg: MojEpg,
     vyber: Vyber,
     do_histry: DoHistry,
+    vymena: Vymena,
+    /// prenos testovacieho režimu
+    vymena_testu: Vymena,
     pub aktualizacie: Aktualizacie,
 }
 
@@ -144,7 +152,9 @@ impl Most {
         let moj_epg = MojEpg::novy(data.join("moj-epg"), siet.clone(), trezor.clone(), hodiny.clone());
         let vyber = Vyber::novy(data.join("vyber-priecinok.txt"), priecinky, hodiny.clone());
         let do_histry = DoHistry::novy(data.join("histra-zoznam.json"), siet.clone());
-        Self { data, stranka, siet, trezor, hodiny, setrnost, moj_epg, vyber, do_histry, aktualizacie }
+        let vymena = Vymena::nova(&data, siet.clone(), trezor.clone(), hodiny.clone());
+        let vymena_testu = Vymena::testu(&data, siet.clone(), trezor.clone(), hodiny.clone());
+        Self { data, stranka, siet, trezor, hodiny, setrnost, moj_epg, vyber, do_histry, vymena, vymena_testu, aktualizacie }
     }
 
     fn subor_tokenu(&self) -> PathBuf {
@@ -167,6 +177,15 @@ impl Most {
         if !p.od_vecernice {
             return odmietni(403, "Mostík odpovedá iba stránke Večernice.");
         }
+        if let Some(co) = co.strip_prefix("vymena") {
+            return Self::prenos(if p.test { &self.vymena_testu } else { &self.vymena }, p.metoda, co, p.telo);
+        }
+        if (p.metoda, co) == ("PUT", "aktualizacie") {
+            return self.aktualizuj(p.telo);
+        }
+        if p.test {
+            return self.v_teste(p.metoda, co);
+        }
         match (p.metoda, co) {
             ("GET", "stav") => {
                 let histra = trezor::nacitaj(&*self.trezor, &self.subor_tokenu()).is_some();
@@ -174,8 +193,9 @@ impl Most {
                     "histra": histra, "histraZapis": histra, "pocasie": true, "tmdb": false, "stranky": STRANKY.iter().map(|s| s.id).collect::<Vec<_>>(), "epg": self.vypis_epg().iter().map(|(m, _)| m).collect::<Vec<_>>(),
                     "mojEpg": self.moj_epg.stav(),
                     "vyber": self.vyber.stav(),
+                    "vymena": self.vymena.stav(), "sluzba": SLUZBA,
                     "malby": malby::zoznam(),
-                    "program": { "verzia": self.aktualizacie.bezi().to_string(), "aktualizacie": self.aktualizacie.stav() },
+                    "program": self.program(),
                     "dnes": { "histra": self.setrnost.pocet("histra"), "strop": STROP_HISTRA },
                 }))
             }
@@ -220,6 +240,7 @@ impl Most {
                 Ok(subor) => odpoved(200, &json!({ "subor": subor })),
                 Err(preco) => odmietni(422, &preco),
             },
+            ("GET", "vyber/stav") => Odpoved { stav: 200, typ: "application/json; charset=utf-8", csp: CSP_UDAJE, telo: self.vyber.stav_relacii().unwrap_or_else(|| b"null".to_vec()) },
             ("PUT", "vyber/priecinok") => match match p.telo {
                 b"potvrd" => self.vyber.potvrd(),
                 b"zmen" => self.vyber.zmen(),
@@ -228,24 +249,77 @@ impl Most {
                 Ok(stav) => odpoved(200, &stav),
                 Err(preco) => odmietni(422, &preco),
             },
-            ("PUT", "aktualizacie") => match p.telo {
-                b"zapni" | b"vypni" => match self.aktualizacie.zapni(p.telo == b"zapni") {
-                    Ok(()) => odpoved(200, &self.aktualizacie.stav()),
-                    Err(preco) => odmietni(500, &preco),
+            // Moje stanice, stav titulov a odporúčania: každý program má vlastný súbor. Bez zmeny
+            // od značky je odpoveď prázdna.
+            (metoda, _) if co.starts_with("vyber/subory/") => match (metoda, Druh::precitaj(&co["vyber/subory/".len()..])) {
+                ("GET", Some(druh)) => odpoved(200, &self.vyber.cudzie(druh, hodnoty(dotaz, "znacka").first().copied().unwrap_or_default())),
+                ("PUT", Some(druh)) => match self.vyber.uloz_nas(druh, p.telo) {
+                    Ok(()) => odpoved(200, &json!({})),
+                    Err(preco) => odmietni(422, &preco),
                 },
-                b"skontroluj" => match self.aktualizacie.skontroluj(true, &|| true) {
-                    Ok(()) => odpoved(200, &self.aktualizacie.stav()),
-                    Err(preco) => odmietni(502, &preco),
-                },
-                b"nainstaluj" => match self.aktualizacie.nainstaluj() {
-                    Ok(_) => odpoved(200, &self.aktualizacie.stav()),
-                    Err(preco) => odmietni(500, &preco),
-                },
-                _ => odmietni(400, "Neznáma voľba."),
+                _ => odmietni(404, "Tu nič nie je."),
             },
             ("GET", _) if co.starts_with("epg/") => self.epg(&co["epg/".len()..]),
             _ => odmietni(404, "Tu nič nie je."),
         }
+    }
+
+    /// Testovací režim. Tu je všetko, čo v ňom program smie; ku skutočným údajom sa nedostane, ani keby si ich stránka
+    /// omylom vypýtala.
+    fn v_teste(&self, metoda: &str, co: &str) -> Odpoved {
+        match (metoda, co) {
+            ("GET", "stav") => odpoved(200, &json!({
+                "histra": false, "histraZapis": false, "pocasie": false, "tmdb": false, "stranky": [], "epg": [],
+                "vymena": self.vymena_testu.stav(), "sluzba": SLUZBA,
+                "malby": malby::zoznam(),
+                "program": self.program(),
+            })),
+            _ => odmietni(403, "V testovacom režime je to vypnuté."),
+        }
+    }
+
+    fn program(&self) -> Value {
+        json!({ "verzia": self.aktualizacie.bezi().to_string(), "aktualizacie": self.aktualizacie.stav() })
+    }
+
+    /// Prenos medzi počítačmi. Pozvánka je tajná, stránka si ju pýta iba na povel človeka.
+    fn prenos(v: &Vymena, metoda: &str, co: &str, telo: &[u8]) -> Odpoved {
+        let vysledok = match (metoda, co) {
+            ("GET", "") => Ok(v.stav()),
+            ("GET", "/iny") => Ok(json!({ "iny": v.iny_program() })),
+            ("GET", "/pozvanka") => match v.pozvanka() {
+                Some(p) => Ok(json!({ "pozvanka": p })),
+                None => return odmietni(404, "Prenos medzi počítačmi nie je zapnutý."),
+            },
+            ("PUT", "/kolo") => v.kolo(telo),
+            ("PUT", "/zaloz") => v.zaloz(telo),
+            ("PUT", "/pripoj") => v.pripoj(telo),
+            ("PUT", "/odpoj") => v.odpoj(),
+            ("PUT", "/zmaz") => v.zmaz_vsetko(),
+            _ => return odmietni(404, "Tu nič nie je."),
+        };
+        vysledok.map_or_else(|preco| odmietni(422, &preco), |stav| odpoved(200, &stav))
+    }
+
+    /// Je pri zatváraní na čo čakať?
+    pub fn caka(&self) -> bool {
+        self.vymena.caka() || self.vymena_testu.caka()
+    }
+
+    /// Pošle posledné zmeny.
+    pub fn zatvor(&self) {
+        self.vymena.zatvor();
+        self.vymena_testu.zatvor();
+    }
+
+    fn aktualizuj(&self, telo: &[u8]) -> Odpoved {
+        let (kod, vysledok) = match telo {
+            b"zapni" | b"vypni" => (500, self.aktualizacie.zapni(telo == b"zapni")),
+            b"skontroluj" => (502, self.aktualizacie.skontroluj(true, &|| true)),
+            b"nainstaluj" => (500, self.aktualizacie.nainstaluj().map(|_| ())),
+            _ => return odmietni(400, "Neznáma voľba."),
+        };
+        vysledok.map_or_else(|preco| odmietni(kod, &preco), |()| odpoved(200, &self.aktualizacie.stav()))
     }
 
     /// Stránka s programom jednej stanice na jeden deň. Minulosť sa nemení, stiahne sa iba raz.
@@ -571,16 +645,16 @@ pub(crate) mod skusky {
 
     fn most(d: &Priecinok, server: Arc<Server>) -> Most {
         let (h, _) = rucne_hodiny();
-        let a = aktualizacie(&d.0, server.clone(), h.clone(), KLUCE);
+        let a = aktualizacie(&d.0, server.clone(), h.clone(), &KLUCE);
         let mut m = Most::novy(d.0.clone(), b"<!doctype html>", server, Arc::new(Obrat), Arc::new(Vymyslene { videa: Some(d.0.join("videa")), vyberie: Mutex::default() }), h.clone(), a);
         m.setrnost = Setrnost::nova(d.0.join("pamat"), h).bez_rozostupu();
         m
     }
     fn get(m: &Most, cesta: &str) -> Odpoved {
-        m.obsluz(&Poziadavka { metoda: "GET", cesta, od_vecernice: true, telo: b"" })
+        m.obsluz(&Poziadavka { metoda: "GET", cesta, od_vecernice: true, test: false, telo: b"" })
     }
     fn put(m: &Most, cesta: &str, telo: &str) -> Odpoved {
-        m.obsluz(&Poziadavka { metoda: "PUT", cesta, od_vecernice: true, telo: telo.as_bytes() })
+        m.obsluz(&Poziadavka { metoda: "PUT", cesta, od_vecernice: true, test: false, telo: telo.as_bytes() })
     }
     fn hodnota(o: &Odpoved) -> Value {
         serde_json::from_slice(&o.telo).unwrap()
@@ -605,6 +679,44 @@ pub(crate) mod skusky {
     }
 
     #[test]
+    fn testovaci_rezim_sa_skutocnych_udajov_nedotkne() {
+        let d = priecinok();
+        let server = Server::novy(|_| Ok(Zo { stav: 200, telo: b"<tv></tv>".to_vec(), ..Zo::default() }));
+        let m = most(&d, server);
+        assert_eq!(put(&m, "/most/token", TOKEN).stav, 200);
+        assert_eq!(put(&m, "/most/moj-epg/adresa", "https://server.invalid/x.xml?kluc=tajne").stav, 200);
+        assert_eq!(put(&m, "/most/moj-epg", "hned").stav, 200);
+        assert_eq!(put(&m, "/most/vyber/priecinok", "potvrd").stav, 200);
+        let test = |metoda: &str, cesta: &str, telo: &str| m.obsluz(&Poziadavka { metoda, cesta, od_vecernice: true, test: true, telo: telo.as_bytes() });
+        let subory = || {
+            let (mut v, mut rad) = (Vec::new(), vec![d.0.clone()]);
+            while let Some(p) = rad.pop() {
+                for s in fs::read_dir(p).unwrap().flatten() {
+                    if s.path().is_dir() { rad.push(s.path()) } else { v.push((s.path(), fs::read(s.path()).unwrap())) }
+                }
+            }
+            v.sort();
+            v
+        };
+        let pred = subory();
+        let stav = hodnota(&test("GET", "/most/stav", ""));
+        assert_eq!((&stav["histra"], &stav["histraZapis"], &stav["pocasie"], &stav["stranky"], &stav["epg"]), (&json!(false), &json!(false), &json!(false), &json!([]), &json!([])));
+        assert!(stav["mojEpg"].is_null() && stav["vyber"].is_null() && stav["dnes"].is_null());
+        assert_eq!(stav["vymena"]["stav"], "vypnuta");
+        // všetko, čo stránka vie žiadať
+        for (metoda, cesta) in [
+            ("GET", "histra?cesta=%2Fapi%2Fv1%2Fcustom-lists"), ("PUT", "histra/chcem-vidiet"), ("PUT", "token"), ("GET", "moj-epg"), ("PUT", "moj-epg"), ("PUT", "moj-epg/adresa"), ("GET", "moj-epg/stanice"),
+            ("GET", "vyber/stav"), ("PUT", "vyber"), ("PUT", "vyber/priecinok"), ("GET", "vyber/subory/moje-stanice"), ("PUT", "vyber/subory/moje-stanice"), ("GET", "epg/x.xml"), ("GET", "stranka?zdroj=ct&den=2026-12-29"),
+            ("GET", "pocasie?miesto=48.1%2C17.1"), ("GET", "obce?hladaj=a"),
+        ] {
+            assert_eq!(test(metoda, &format!("/most/{cesta}"), "hned").stav, 403, "{metoda} {cesta}");
+        }
+        assert_eq!(subory(), pred, "skutočné údaje sa nezmenili");
+        assert_eq!(hodnota(&get(&m, "/most/stav"))["histra"], json!(true));
+        assert_eq!(m.obsluz(&Poziadavka { metoda: "GET", cesta: "/most/stav", od_vecernice: false, test: true, telo: b"" }).stav, 403);
+    }
+
+    #[test]
     fn vyber_ide_iba_do_potvrdeneho_priecinka() {
         let d = priecinok();
         let m = most(&d, prazdny());
@@ -615,6 +727,15 @@ pub(crate) mod skusky {
         assert_eq!(hodnota(&put(&m, "/most/vyber/priecinok", "potvrd"))["nastaveny"], json!(true));
         assert!(hodnota(&put(&m, "/most/vyber", telo))["subor"].as_str().unwrap().ends_with(".json"));
         assert_eq!(put(&m, "/most/vyber", "{}").stav, 422);
+        assert_eq!(get(&m, "/most/vyber/stav").telo, b"null");
+        assert_ne!(put(&m, "/most/vyber/stav", "{}").stav, 200);
+        assert_eq!(put(&m, "/most/vyber/subory/moje-stanice", r#"{"format":"moje-stanice","verzia":1,"zmenene":0,"stanice":[]}"#).stav, 200);
+        assert_eq!(put(&m, "/most/vyber/subory/moje-stanice", "{}").stav, 422);
+        assert_eq!(hodnota(&get(&m, "/most/vyber/subory/stav-titulov"))["subory"], json!([]));
+        assert_eq!(get(&m, "/most/vyber/subory/cokolvek").stav, 404);
+        let cudzie = hodnota(&get(&m, "/most/vyber/subory/moje-stanice"));
+        assert_eq!(cudzie["subory"], json!([]));
+        assert_eq!(get(&m, &format!("/most/vyber/subory/moje-stanice?znacka={}", cudzie["znacka"].as_str().unwrap())).telo, b"null");
     }
 
     #[test]
@@ -624,9 +745,9 @@ pub(crate) mod skusky {
         let o = get(&m, "/");
         assert!(o.stav == 200 && o.csp.contains("connect-src 'self'"));
         assert_eq!(get(&m, "/histra.token").stav, 404);
-        assert_eq!(m.obsluz(&Poziadavka { metoda: "GET", cesta: "/most/stav", od_vecernice: false, telo: b"" }).stav, 403);
+        assert_eq!(m.obsluz(&Poziadavka { metoda: "GET", cesta: "/most/stav", od_vecernice: false, test: false, telo: b"" }).stav, 403);
         // Maľby si žiada prehliadač sám, bez hlavičky. Vizáž ich musí mať celú sadu a nič iné sa tadiaľ nedostane.
-        let malba = |cesta: &str| m.obsluz(&Poziadavka { metoda: "GET", cesta, od_vecernice: false, telo: b"" });
+        let malba = |cesta: &str| m.obsluz(&Poziadavka { metoda: "GET", cesta, od_vecernice: false, test: false, telo: b"" });
         for vizaz in ["rukopis", "renesancia"] {
             for meno in ["krimi", "vecera", "ikona-domov", "obraz-den", "obraz-noc", "ram", "lem", "linka"] {
                 let o = malba(&format!("/vizaz/{vizaz}/{meno}.webp"));
@@ -636,7 +757,7 @@ pub(crate) mod skusky {
         for zla in ["/vizaz/rukopis/../ram.webp", "/vizaz/ine/ram.webp", "/vizaz/rukopis/ram", "/vizaz/"] {
             assert_eq!(malba(zla).stav, 404, "{zla}");
         }
-        assert_eq!(m.obsluz(&Poziadavka { metoda: "POST", cesta: "/most/histra", od_vecernice: true, telo: b"" }).stav, 404);
+        assert_eq!(m.obsluz(&Poziadavka { metoda: "POST", cesta: "/most/histra", od_vecernice: true, test: false, telo: b"" }).stav, 404);
         assert_eq!(s.pocet(), 0);
     }
 
@@ -690,8 +811,8 @@ pub(crate) mod skusky {
         put(&m, "/most/token", TOKEN);
         assert_eq!(hodnota(&get(&m, "/most/stav"))["histraZapis"], json!(true));
         assert_eq!(posli(r#"{"druh":"movie"}"#).stav, 400);
-        assert_eq!(m.obsluz(&Poziadavka { metoda: "DELETE", cesta: "/most/histra/chcem-vidiet", od_vecernice: true, telo: b"" }).stav, 404);
-        assert_eq!(m.obsluz(&Poziadavka { metoda: "PUT", cesta: "/most/histra/chcem-vidiet", od_vecernice: false, telo: br#"{"druh":"movie","tmdb":603}"# }).stav, 403);
+        assert_eq!(m.obsluz(&Poziadavka { metoda: "DELETE", cesta: "/most/histra/chcem-vidiet", od_vecernice: true, test: false, telo: b"" }).stav, 404);
+        assert_eq!(m.obsluz(&Poziadavka { metoda: "PUT", cesta: "/most/histra/chcem-vidiet", od_vecernice: false, test: false, telo: br#"{"druh":"movie","tmdb":603}"# }).stav, 403);
         assert_eq!(s.pocet(), 0);
         assert_eq!(hodnota(&posli(r#"{"druh":"movie","tmdb":603}"#))["telo"], json!({ "pridane": true }));
         let poslane: Vec<_> = s.poslane.lock().unwrap().iter().map(|p| p.0.clone()).collect();

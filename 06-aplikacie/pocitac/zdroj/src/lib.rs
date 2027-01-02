@@ -16,16 +16,16 @@ pub mod pocasie;
 pub mod podpis;
 pub mod setrnost;
 pub mod siet;
-mod sifry;
 pub mod trezor;
 pub mod vyber;
 pub mod vydanie;
+pub mod vymena;
 #[cfg(windows)]
 #[allow(unsafe_code)]
 pub mod windows;
 
 use std::fs;
-use std::io;
+use std::io::{self, Write as _};
 use std::path::Path;
 use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -45,12 +45,26 @@ pub(crate) const DEN_MS: u64 = 86_400_000;
 
 /// Zapíše súbor naraz: buď je v ňom celý nový obsah, alebo ostane starý.
 pub(crate) fn zapis(cesta: &Path, obsah: &[u8]) -> io::Result<()> {
+    zapis_subor(cesta, obsah, false)
+}
+
+/// To isté pre údaje, ktoré sa nedajú stiahnuť znova: po výpadku prúdu nesmie ostať prázdny súbor.
+pub(crate) fn zapis_trvalo(cesta: &Path, obsah: &[u8]) -> io::Result<()> {
+    zapis_subor(cesta, obsah, true)
+}
+
+fn zapis_subor(cesta: &Path, obsah: &[u8], trvalo: bool) -> io::Result<()> {
     if let Some(priecinok) = cesta.parent() {
         fs::create_dir_all(priecinok)?;
     }
     let mut nove = cesta.as_os_str().to_owned();
     nove.push(".nove");
-    fs::write(&nove, obsah)?;
+    let mut subor = fs::File::create(&nove)?;
+    subor.write_all(obsah)?;
+    if trvalo {
+        subor.sync_all()?;
+    }
+    drop(subor);
     fs::rename(&nove, cesta)
 }
 

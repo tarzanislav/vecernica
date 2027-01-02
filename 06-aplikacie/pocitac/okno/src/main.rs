@@ -35,6 +35,7 @@ const ZARIADENIE: Option<&str> = if cfg!(all(windows, target_arch = "x86_64")) {
 /// Prvá kontrola počká, kým program nabehne. Potom sa každú hodinu pozrie, či nezačal nový deň.
 const PRVA_KONTROLA: Duration = Duration::from_secs(20);
 const DALSIA_KONTROLA: Duration = Duration::from_secs(3600);
+const NAJDLHSIE_ZATVARANIE: Duration = Duration::from_secs(6);
 
 fn main() {
     let Some(_jediny) = okolie::jediny() else { return };
@@ -98,10 +99,12 @@ fn priprav(app: &AppHandle) -> Result<(), Box<dyn Error>> {
 }
 
 fn obsluz(app: &AppHandle, p: &Request<Vec<u8>>) -> Response<Vec<u8>> {
+    let znacka = |x: &str| p.headers().get("X-Vecernica").is_some_and(|h| h == x);
     let odpoved = app.state::<Arc<Most>>().obsluz(&Poziadavka {
         metoda: p.method().as_str(),
         cesta: p.uri().path_and_query().map_or("/", |c| c.as_str()),
-        od_vecernice: p.headers().get("X-Vecernica").is_some_and(|h| h == "1"),
+        od_vecernice: znacka("1") || znacka("test"),
+        test: znacka("test"),
         telo: p.body(),
     });
     Response::builder()
@@ -157,11 +160,31 @@ fn otvor(app: &AppHandle, pamat: PathBuf) -> Result<(), Box<dyn Error>> {
     });
     let zdroj = okno.clone();
     okno.on_window_event(move |u| {
-        if matches!(u, WindowEvent::CloseRequested { .. }) {
+        if let WindowEvent::CloseRequested { api, .. } = u {
             Rozmery::uloz(&zdroj, &pamat);
+            if zdroj.state::<Arc<Most>>().caka() {
+                api.prevent_close();
+                dokonci_prenos(&zdroj);
+            }
         }
     });
     Ok(())
+}
+
+/// Posledné zmeny pre iný počítač odídu ešte pred koncom. Okno zmizne hneď a dlho sa nečaká: čo sa nestihne,
+/// odíde pri ďalšom spustení.
+fn dokonci_prenos(okno: &WebviewWindow) {
+    let _ = okno.hide();
+    let app = okno.app_handle().clone();
+    let koniec = app.clone();
+    thread::spawn(move || {
+        app.state::<Arc<Most>>().zatvor();
+        app.exit(0);
+    });
+    thread::spawn(move || {
+        thread::sleep(NAJDLHSIE_ZATVARANIE);
+        koniec.exit(0);
+    });
 }
 
 /// Kde a aké veľké bolo okno naposledy.

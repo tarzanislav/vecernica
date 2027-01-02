@@ -43,3 +43,11 @@
 5. **Neznáma alebo nejasná stanica označenie nedostane.** Pole `idStanice` pri nej chýba a platí pôvodné id s názvom. Radšej žiadne označenie než nesprávne.
 
 Číslo kanála od poskytovateľa je iba dočasný odkaz a do porovnania nevstupuje.
+
+## Pripravené stanice
+
+`stanice-pripravene.json` má rovnaký tvar záznamov, navyše pole `za`: id stanice, za ktorú sa v poradí zaradí. Program podľa neho stanicu zaradí do správnej skupiny, **trvalé označenie jej však nedá** a pole `idStanice` pri nej chýba.
+
+Dôvod: programy, ktoré si vymieňajú `moje-stanice`, musia nové označenia začať používať naraz. Kto by ich poznal skôr, považoval by stanicu, ktorú mu druhý ešte poslať nevie, za zmazanú. Označenia v tomto súbore sú zatiaľ návrh a môžu sa zmeniť. Zmrazia sa až presunom do `stanice.json`.
+
+Patria doň iba verejne známe názvy. Súbor nie je zoznamom žiadneho poskytovateľa.

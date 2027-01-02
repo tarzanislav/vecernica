@@ -5,11 +5,13 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CHODY, jeProdukcia, klucCasti, klucDna, klucTitulu, najblizsi, najdiTitul, najviacNaraz, naPolohu, odhadReklam, plagatyVecera, posunDni, pripravKatalog, rozober, rozpoznajStanicu, sito, temyRelacie, vahyDna, vyhovuje, vytvorIndex, zapisVyber, zlozJedalnicek, zlozVecer } from '../04-jadro/index.ts';
+import { VZORY_ODPORUCANI, VZORY_TITULOV } from './vzory-suborov.mjs';
+import { CHODY, citajMojeStanice, spojMojeStanice, zosuladStanice, citajOdporucania, citajStavRelacii, citajStavTitulov, spojTituly, priradMojeStanice, ktoreStanicePlatia, jeProdukcia, klucCasti, klucDna, klucStavu, klucTitulu, najblizsi, najdiTitul, najviacNaraz, naPolohu, odhadReklam, plagatyVecera, popisStavu, posunDni, pripravKatalog, rozober, rozpoznajStanicu, sito, temyRelacie, vahyDna, vyhovuje, vytvorIndex, zapisVyber, zlozJedalnicek, zlozVecer } from '../04-jadro/index.ts';
 import { najdiDruh, najdiZanre } from '../04-jadro/src/hladanie/slovnik.ts';
 import { najdiKrajiny, vyrobaZOpisu } from '../04-jadro/src/program/krajiny.ts';
 import { doplnZTextu } from '../04-jadro/src/program/temy.ts';
 import { velkyProgram, VETY } from './velky-program.mjs';
+import { testovacie } from '../03-data/vzorky/testovacie.ts';
 
 process.env.TZ = 'Europe/Bratislava';
 const MIN = 60_000, H = 60 * MIN;
@@ -94,6 +96,34 @@ const DODAVATELIA = [
   { dodavatel: 'C', popis: 'anténa a zaniknuté stanice', stanice: [
     ['1', 'Program 1', '', '8442.12.501'], ['2', 'Program 2', '', '1.1.1'], ['3', 'Lesná', '', '8395.2.702'], ['4', 'Lesná', '', '8442.12.502'], ['5', 'CZ: Lesná HD', '', '8442.12.502'], ['6', 'Horská', 'owl-one', '8442.12.501'], ['7', 'Horská HD'], ['8', 'Horská TV +1'], ['9', 'Jazerná'], ['10', 'Program 4', 'owl-one', '8442.12.501']] },
 ];
+// Vety, pri ktorých rozhoduje zápor, dĺžka, čas slovom alebo ďalší názov stanice.
+const KATALOG_VIET = [
+  novaStanica('sk.javor', 'Javor'), novaStanica('sk.javortamto', 'Javor Tamto', { aliasy: ['Tamto'] }), novaStanica('sk.javorsport', 'Javor Šport', { aliasyDoma: ['Šport'] }),
+  novaStanica('sk.bor', 'BOR'), novaStanica('sk.borko', 'BORKO', { aliasy: ['BOR BORKO'] }), novaStanica('sk.bor24', 'BOR 24'), novaStanica('cz.lp1', 'LP1'), novaStanica('cz.lp24', 'LP24'), novaStanica('cz.tvbukov', 'TV Bukov', { aliasy: ['Bukov'] }),
+];
+const VETY_NAVYSE = ['dnes nič strašidelné', 'nič s vraždou', 'dnes žiadny horor', 'nič pre deti', 'dnes nič', 'Nie je čas spať', 'film na 2 hodiny', 'niečo na 90 minút', 'film na hodinu', 'dvojhodinový film', 'film 90 minút', 'film pred 2 hodinami', 'film do 22 hodiny', 'film o 8 hodine', 'film o 20. hodine', 'film 2',
+  'film na Tamto', 'film Tamto', 'film tamto', 'film okrem Tamta', 'film na Bukove', 'film na Televízii Bukov', 'na stanici Tamto', 'film na lp 1', 'na LP 24', 'bor24', 'film na Borke', 'film na Borku', 'krimi na Tamto, Bukove alebo Borke', 'niečo na šport', 'na Šport',
+  'film okolo ôsmej', 'film okolo 20:15', 'krimi okolo polnoci', 'film pre celú rodinu', 'starý film', 'starý český film', 'nový slovenský film', 'žiadne staré filmy', 'čiernobiely film', 'film v pôvodnom znení'];
+// Vymyslený súbor od programu, ktorý relácie sťahuje: každý stav raz a po ňom to, čo sa má preskočiť alebo opraviť.
+const STAV_OD = 1798312500;
+const stavova = (stanica, minut, nazov, zvysok) => ({ stanica, od: STAV_OD + minut * 60, do: STAV_OD + (minut + 50) * 60, nazov, ...zvysok });
+const SUBOR_STAVU = { format: 'stav-relacii', verzia: 1, kedy: 1798456000, relacie: [
+  stavova('a', 0, 'Doktor Hrach', { idStanice: 'sk.javor', stav: 'stahuje', podiel: 0.42 }), stavova('a', 60, 'Večer pri jazere', { idStanice: 'sk.javor', stav: 'caka' }), stavova('b', 0, 'Zlatá lipa', { stav: 'pripravene' }),
+  stavova('b', 60, 'Cesta okolo mlyna', { stav: 'hotove', podiel: 1 }), stavova('b', 120, 'Tajomstvo starej veže', { stav: 'nejde', dovod: 'Stanica túto reláciu v archíve nemá.' }),
+  stavova('d', 0, 'Dvakrát zapísaná', { stav: 'caka' }), stavova('d', 0, 'Dvakrát zapísaná', { stav: 'stahuje', podiel: 0.999 }), stavova('d', 60, 'Podiel mimo rozsahu', { stav: 'stahuje', podiel: 1.5 }),
+  stavova('c', 0, 'Stav z budúcnosti', { stav: 'prevadza' }), { stanica: 'c', od: STAV_OD, nazov: 'Bez konca', stav: 'caka' },
+] };
+// Moje stanice z dvoch vymyslených programov a stanice, ktoré má čitateľ.
+const moja = (stanica, nazovStanice, idStanice) => ({ stanica, ...(idStanice ? { idStanice } : {}), nazovStanice });
+const NASE_STANICE = { zmenene: 1798470000, stanice: [moja('a', 'Javor HD', 'sk.javor'), moja('b', 'Javor SD', 'sk.javor'), moja('m', 'Miestna'), moja('l', 'Lipa', 'sk.lipa')] };
+const STANICE_Z_WEBU = [{ zmenene: 1798474000, stanice: [moja('sk.lipa', 'Lipa', 'sk.lipa'), moja('sk.javor', 'Javor', 'sk.javor')] }, { zmenene: 1798478000, stanice: [moja('sk.lipa', 'Lipa', 'sk.lipa')] }];
+const SUBOR_MOJICH = { format: 'moje-stanice', verzia: 1, zmenene: 1798460000, stanice: [
+  moja('7', 'Javor', 'sk.javor'), moja('12', 'Lesná'), moja('30', 'Vzdialená', 'pl.vzdialena'), moja('8', 'Javor HD', 'sk.javor'), moja('15', 'Horská HD', 'cz.horska'), { stanica: '99' }, moja('12', 'Lesná'),
+] };
+const MOJE_MAME = [{ id: 'a', nazov: 'Horská', krajina: 'CZ', poradie: 1, idStanice: 'cz.horska' }, { id: 'b', nazov: 'Lesná HD', poradie: 4 }, { id: 'c', nazov: 'Javor', krajina: 'SK', poradie: 1, idStanice: 'sk.javor' }];
+/** Čas, v ktorom sa vzory čítajú: pondelok 28. 12. 2026 o 20:00. */
+const CITANE = 1798484400;
+const skus = (f) => { try { return f(); } catch (e) { return { odmietnute: e.message }; } };
 const parujem = (z, kde, krajina) => z.map(([nazov, tvgId, dvb]) => ({ nazov, ...(tvgId ? { tvgId } : {}), ...(dvb ? { dvb } : {}), ...(({ id, podla } = { id: null }) => ({ id, ...(podla ? { podla } : {}) }))(rozpoznajStanicu({ nazov, tvgId, dvb, krajina }, kde)) }));
 const stanicePreVyber = [{ id: '101', nazov: 'Javor', krajina: 'SK', poradie: 1, idStanice: 'sk.javor' }, { id: 'x9', nazov: 'Dolina', krajina: 'CZ', poradie: 1 }];
 const preVyber = [
@@ -109,6 +139,63 @@ const vahyZapis = (rel, vyniknut) => vahyDna(rel, vyniknut, (x) => (kontext.chce
 export const vektory = {
   'program.json': { poznamka: 'Časy sú sekundy od 1970 UTC, pásmo Európa/Bratislava.', teraz: s(teraz), polnoc: s(polnoc), kontext: { videne: [...kontext.videne], chcem: [...kontext.chcem], oblubeneStanice: [...kontext.oblubeneStanice] }, stanice, relacie: relacie.map((x) => ({ ...x, od: s(x.od), do: s(x.do) })) },
   'poziadavky.json': vety.map((veta) => { const v = rozober(veta, stanice, { teraz }); return { veta, stitky: v.stitky, filter: v.filter, vyhovuju: relacie.filter((x) => vyhovuje(x, v.filter, kontext)).map((x) => x.id) }; }),
+  'stav-relacii.json': (() => {
+    const v = citajStavRelacii(JSON.stringify(SUBOR_STAVU)), podla = new Map(v.relacie.map((x) => [klucStavu(x), x]));
+    return {
+      poznamka: 'Čo s odovzdaným výberom urobil program, ktorý relácie sťahuje. Večernica súbor iba číta. Neznámy stav a záznam bez povinného poľa sa berú, ako keby chýbali; keď je relácia dvakrát, platí posledný záznam; podiel platí iba pri stahuje a dovod iba pri nejde.',
+      subor: SUBOR_STAVU, vysledok: { kedy: s(v.kedy), relacie: v.relacie.map((x) => ({ ...x, od: s(x.od), do: s(x.do), popis: popisStavu(x) })), vynechane: v.vynechane },
+      parovanie: [['a', 0], ['a', 60], ['b', 0], ['c', 0]].map(([stanica, m]) => { const od = STAV_OD + m * 60; return { stanica, od, stav: podla.get(klucStavu({ stanica, od: od * 1000 }))?.stav ?? null }; }),
+    };
+  })(),
+  'moje-stanice.json': (() => {
+    const v = citajMojeStanice(JSON.stringify(SUBOR_MOJICH)), lesna = [moja('b', 'Lesná')], horska = [moja('a', 'Horská', 'cz.horska')];
+    const pripady = [[lesna, 5, horska, 6], [lesna, 6, horska, 5], [lesna, 5, horska, 5], [[], 0, horska, 0], [lesna, 0, [], 0], [lesna, 5, [], 6], [[], 6, horska, 5], [lesna, 0, horska, 0, true], [lesna, 0, horska, 9, true], [lesna, 0, [], 0, true], [lesna, 0, [moja('12', 'Lesná HD')], 9, true]];
+    return {
+      poznamka: 'Ten istý výber staníc vo viacerých programoch. Stanica sa hľadá podľa idStanice, potom podľa názvu, pole stanica platí iba v programe, ktorý súbor zapísal. null = čitateľ stanicu nemá, čaká na svojom mieste a v jeho súbore sa vráti bez zmeny. predSpojenim = vlastný zoznam zostavil človek skôr, než sa programy spojili; vtedy sa zoznamy spoja, najprv stanice z Večernice.',
+      subor: SUBOR_MOJICH, vysledok: v, mame: MOJE_MAME, priradenie: priradMojeStanice(v.stanice, MOJE_MAME),
+      platia: pripady.map(([stanice, zmenene, cudzie, cas, predSpojenim]) => { const vlastny = { zmenene, stanice, ...(predSpojenim ? { predSpojenim } : {}) }, cudzi = { zmenene: cas, stanice: cudzie }; const platia = ktoreStanicePlatia(vlastny, cudzi); return { vlastny, cudzi, platia, ...(platia === 'spojit' ? { spolu: spojMojeStanice({ zmenene, stanice }, cudzi) } : {}) }; }),
+    };
+  })(),
+  'stav-titulov.json': (() => {
+    const vysledky = VZORY_TITULOV.map((x) => skus(() => { const { tituly, vynechane } = citajStavTitulov(JSON.stringify(x), CITANE * 1000); return { tituly, vynechane }; }));
+    const spoj = (kde) => spojTituly(kde.map((i) => ({ zariadenie: VZORY_TITULOV[i].zariadenie, tituly: vysledky[i].tituly, tu: true }))).map(({ hladanie, ...t }) => t);
+    return {
+      poznamka: 'Čo človek videl, rozpozeral, stiahol a chce vidieť. Pri každom stave platí väčšie zmenene. subory sú vstupy, vysledky ich prečítanie v čase teraz, spolu je spojenie viacerých súborov; výsledok nesmie závisieť od ich poradia, poradie titulov v ňom nič neznamená.',
+      teraz: CITANE, subory: VZORY_TITULOV, vysledky, spolu: [[0, 1], [3, 4, 5]].map((kde) => ({ subory: kde, tituly: spoj(kde) })),
+    };
+  })(),
+  'odporucania.json': {
+    poznamka: 'Čo program navrhuje pozrieť, zapísané ako vo výbere. Nikdy to nie je povel na stiahnutie. Relácie vo výsledku sú podľa poradia, bez poradia idú na koniec; neznámy dôvod sa vynechá.',
+    teraz: CITANE, subory: VZORY_ODPORUCANI, vysledky: VZORY_ODPORUCANI.map((x) => skus(() => { const v = citajOdporucania(JSON.stringify(x), CITANE * 1000); return { ...v, vytvorene: s(v.vytvorene), platiDo: s(v.platiDo), relacie: v.relacie.map((y) => ({ ...y, od: s(y.od), do: s(y.do) })) }; })),
+  },
+  // Rozpis testovacieho režimu: bežný deň, noc po polnoci, prelom roka a obe zmeny času.
+  'testovaci-rezim.json': (() => {
+    const kedy = [[2026, 11, 29, 21], [2026, 11, 30, 1], [2026, 11, 31, 23, 30], [2027, 0, 1, 4, 59], [2027, 2, 28, 1, 30], [2027, 2, 28, 3, 30], [2027, 9, 31, 1], [2027, 9, 31, 4]];
+    return {
+      znak: { nazov: 'testovaci-rezim', obsah: { format: 'testovaci-rezim', verzia: 1, zariadenie: 'aaaaaaa1' } },
+      poznamka: 'Čo v testovacom režime beží v čase teraz; s je poradie stanice v 03-data/ROZHRANIE.md, časy sú sekundy UTC a deň sa počíta v pásme Európa/Bratislava.',
+      rozpis: kedy.map((k) => {
+        const t = new Date(...k).getTime(), v = testovacie(t, () => undefined);
+        return { teraz: s(t), bezi: v.relacie.filter((x) => x.od <= t && x.do > t).map((x) => ({ s: v.stanice.findIndex((y) => y.id === x.stanica), od: s(x.od), do: s(x.do), nazov: x.nazov, rok: x.rok })) };
+      }),
+    };
+  })(),
+  'pre-web.json': (() => {
+    let nas = NASE_STANICE;
+    const kroky = STANICE_Z_WEBU.map((web) => { nas = zosuladStanice(nas, web, false) ?? nas; return { web, vysledok: nas.stanice.map((x) => x.nazovStanice) }; });
+    const pripady = [[['Javor', 'Lipa'], 0, ['Dub', 'Lipa'], 0, false], [['Javor', 'Lipa'], 0, ['Dub', 'Lipa'], 0, true], [['Javor'], 0, ['Dub'], 7, false], [['Javor'], 7, ['Dub'], 7, false], [['Javor'], 7, ['Dub'], 7, true], [['Javor'], 8, ['Dub'], 7, true], [[], 0, ['Dub'], 0, false], [['Javor'], 0, [], 0, true], [['Javor'], 9, ['Dub'], 7, false, true], [['Javor'], 9, [], 7, false, true]];
+    const zoznam = (mena, zmenene) => ({ zmenene, stanice: mena.map((n) => moja(`sk.${n.toLowerCase()}`, n, `sk.${n.toLowerCase()}`)) });
+    return {
+      poznamka: 'Moje stanice z iného počítača. Cez web ide iba stanica s trvalým označením; čo sa poslať nedá, ostane príjemcovi na svojom mieste a druhá verzia zrušenej stanice odíde s ňou. webJeMensi = zoznam z webu má menšie zariadenie, rozhoduje iba pri rovnakom čase. prvyRaz = spoločný zoznam ešte nebol, preto sa zoznamy spoja. null = platí doterajší zoznam.',
+      stanice: { nas: NASE_STANICE, kroky },
+      platia: pripady.map(([a, casA, b, casB, webJeMensi, prvyRaz]) => { const vlastny = { ...zoznam(a, casA), ...(prvyRaz ? { prvyRaz } : {}) }, web = zoznam(b, casB); return { vlastny, web, webJeMensi, vysledok: zosuladStanice(vlastny, web, webJeMensi) }; }),
+    };
+  })(),
+  'vety.json': {
+    poznamka: 'Vety navyše k poziadavky.json: zápor, dĺžka, čas slovom, ďalšie názvy staníc z katalógu a slová, ktoré sa použiť nedali (nevyuzite). V programe je relácia s názvom „Nie je čas spať“.',
+    teraz: s(teraz), katalog: KATALOG_VIET, nazvy: ['nie je cas spat'], stanice: KATALOG_VIET.map((x) => ({ id: x.id, nazov: x.nazov, krajina: x.krajina, poradie: x.poradie, idStanice: x.id })),
+    vety: VETY_NAVYSE.map((veta) => { const v = rozober(veta, KATALOG_VIET.map((x) => ({ id: x.id, nazov: x.nazov, krajina: x.krajina, poradie: x.poradie, idStanice: x.id })), { teraz, nazvy: new Set(['nie je cas spat']), katalog: pripravKatalog(KATALOG_VIET) }); return { veta, stitky: v.stitky, nevyuzite: v.nevyuzite, filter: Object.fromEntries(Object.entries(v.filter).filter(([, x]) => !Array.isArray(x) || x.length)) }; }),
+  },
   'parovanie.json': { tituly, hladane: hladane.map((h) => { const { minuty, ...x } = h; return { ...h, najdene: najdiTitul(index, { id: 'x', stanica: 'a', od: 0, do: minuty * MIN, zanre: [], ...x })?.cislo ?? null }; }) },
   'vecer.json': ['najlepsi', 'pokojny', 'pestry'].map((povaha) => ({ od: s(vecer.od), do: s(vecer.do), povaha, vyber: zlozVecer(relacie, { ...vecer, povaha, pripnute: new Set(), vynechane: new Set() }).relacie.map((x) => x.id) })),
   'temy.json': relacie.map((x) => ({ id: x.id, temy: temyRelacie(x), slovenska: jeProdukcia(x, 'SK'), ceska: jeProdukcia(x, 'CZ'), ceskoslovenska: jeProdukcia(x, 'CS'), ceskoslovenskaDo1989: jeProdukcia(x, 'CS', 1989) })),

@@ -43,7 +43,14 @@
   },
   {
    "id": "plagaty",
-   "nazov": "Nad programom ukázať večerné plagáty",
+   "nazov": "Večerné plagáty nad programom",
+   "druh": "zapnute",
+   "kde": "nastavenia",
+   "predvolene": true
+  },
+  {
+   "id": "plagatyPrehlad",
+   "nazov": "Plagáty aj v Prehľade (bez nich vidno viac staníc)",
    "druh": "zapnute",
    "kde": "nastavenia",
    "predvolene": true
@@ -332,6 +339,22 @@
     { "hodnota": "hlavny", "nazov": "Hlavný chod" },
     { "hodnota": "dezert", "nazov": "Dezert" }
    ]
+  },
+  {
+   "id": "spolocneStanice",
+   "nazov": "Môj TV program mať rovnaký aj v programe, ktorý relácie sťahuje",
+   "druh": "zapnute",
+   "kde": "nastavenia",
+   "predvolene": true,
+   "popis": "Stanice aj ich poradie si programy odovzdajú v tom istom priečinku. Platí posledná zmena, nech ju urobíš v ktoromkoľvek."
+  },
+  {
+   "id": "spolocneTituly",
+   "nazov": "Pozreté, stiahnuté a odporúčania mať spoločné s programom, ktorý relácie sťahuje",
+   "druh": "zapnute",
+   "kde": "nastavenia",
+   "predvolene": true,
+   "popis": "Čo si už videl, program stlmí, a pri relácii ukáže, čo máš stiahnuté. Do iného počítača to ide, iba keď zapneš prenos medzi počítačmi."
   },
   {
    "id": "vecerOd",

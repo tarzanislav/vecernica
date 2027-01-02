@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { citajJsonProgramu, citajVyber, dohladaj, jsonProgramu, najblizsi, najviacNaraz, obdobie, plagatyVecera, pozvanka, velkaNoc, zapisVyber } from '../index.ts';
+import { citajJsonProgramu, citajStavRelacii, citajVyber, dohladaj, jsonProgramu, klucStavu, najblizsi, najviacNaraz, obdobie, plagatyVecera, popisStavu, pozvanka, velkaNoc, zapisVyber } from '../index.ts';
 import type { Relacia, Stanica } from '../index.ts';
 
 const T = Date.UTC(2026, 11, 26, 19), MIN = 60_000;
@@ -87,4 +87,25 @@ test('označená relácia sa nájde, aj keď ju stanica posunie, a zistí sa, ke
   const serial = (id: string, od: number, cast?: number) => r(id, '12', od, 25, { nazov: 'Susedia', druh: 'serial', ...(cast ? { seria: 1, cast } : {}) });
   assert.equal(dohladaj(serial('s', 0, 4), [serial('t', 0, 3), serial('u', 25, 4)])?.id, 'u');
   assert.equal(dohladaj(serial('s', 0), [r('x', '12', 0, 25), serial('u', 60)]), null, 'bez čísla časti sa vzdialenejšia časť neberie');
+});
+
+test('stav relácií: každý stav, párovanie podľa stanice a začiatku', () => {
+  const z = (stanica: string, od: number, zvysok: object) => ({ stanica, od, do: od + 60, nazov: 'X', ...zvysok });
+  const v = citajStavRelacii(JSON.stringify({ format: 'stav-relacii', verzia: 1, kedy: 500, nieco: true, relacie: [
+    z('a', 100, { stav: 'caka', idStanice: 'sk.javor' }), z('a', 200, { stav: 'stahuje', podiel: 0.42 }), z('b', 100, { stav: 'hotove', podiel: 1 }), z('b', 200, { stav: 'nejde', dovod: 'Nie je v archíve.' }), z('b', 300, { stav: 'pripravene', dovod: 'sem nepatrí' }),
+    z('c', 100, { stav: 'neznamy' }), z('c', 200, {}), { stanica: 'c', od: 5, stav: 'caka' }, z('c', 1.5, { stav: 'caka' }), null, 'x'] }));
+  assert.equal(v.kedy, 500_000); assert.equal(v.vynechane, 6);
+  assert.deepEqual(v.relacie.map((x) => [klucStavu(x), popisStavu(x), x.dovod]), [
+    ['a|100', 'čaká na stiahnutie', undefined], ['a|200', 'sťahuje sa 42\u00a0%', undefined], ['b|100', 'stiahnuté', undefined], ['b|200', 'nedá sa stiahnuť', 'Nie je v archíve.'], ['b|300', 'pripravené na stiahnutie', undefined]]);
+  assert.equal(klucStavu({ stanica: 'a', od: 100_499 }), 'a|100'); // rovnako sa zaokrúhľuje aj pri zápise výberu
+  assert.equal(popisStavu({ stav: 'stahuje', podiel: 0.999 }), 'sťahuje sa 99\u00a0%');
+  assert.equal(popisStavu({ stav: 'stahuje' }), 'sťahuje sa');
+  assert.ok(citajStavRelacii(JSON.stringify({ format: 'stav-relacii', verzia: 1, relacie: [z('b', 1, { stav: 'nejde', dovod: 'á'.repeat(5000) })] })).relacie[0].dovod!.length <= 200);
+});
+
+test('stav relácií: cudzí súbor a novšia verzia sa odmietnu', () => {
+  for (const zly of ['{}', '[]', 'null', '{"format":"vyber-relacii","verzia":1}']) assert.throws(() => citajStavRelacii(zly), /nie je stav/);
+  assert.throws(() => citajStavRelacii('{"format":"stav-relacii","verzia":2}'), /novšej verzie/);
+  assert.throws(() => citajStavRelacii('{'), SyntaxError);
+  assert.deepEqual(citajStavRelacii('{"format":"stav-relacii","verzia":1}'), { relacie: [], vynechane: 0 });
 });

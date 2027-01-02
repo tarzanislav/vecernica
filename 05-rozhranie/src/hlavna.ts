@@ -4,6 +4,8 @@ import { bezStitku, hhmm, NAZVY_SKUPIN, rozober, vecerPreOci } from '../../04-ja
 import type { Skupina } from '../../04-jadro/index.ts';
 import { obnovProgram } from './archiv.ts';
 import { aplikacia, most } from './most.ts';
+import { TEST } from './rezim.ts';
+import { pasTestu } from './prvky/testovaci-rezim.ts';
 import { pouziTelevizor, zapniOvladac } from './ovladac.ts';
 import { h, oznam, vymen } from './prvky/html.ts';
 import { ikona, obnovIkony, prazdnyStav, triedaObrazu } from './prvky/kresba.ts';
@@ -11,13 +13,19 @@ import { detail, kalendarDni, mojeEpg, programStanice, spolu, vzhlad } from './p
 import { denSlovom, zabudniVahy } from './prvky/spolocne.ts';
 import { mojProgram } from './prvky/moj-program.ts';
 import { mojeZoznamy } from './prvky/zoznamy.ts';
-import { nastavZoznamy, nazovStanice, okno, p, polnocDna, prepocitaj, pripravProgram, radar, uloz, volby, vOkne, vyberSkupinu, zmeskane } from './stav.ts';
+import { obnovStahovanie } from './stahovanie.ts';
+import { zosuladMoje } from './zosuladenie.ts';
+import { nacitajTituly, zosuladTituly } from './tituly.ts';
+import { odovzdajOdporucania } from './odporucania.ts';
+import { zapniVymenu } from './vymena.ts';
+import { nastavZoznamy, nazovStanice, okno, p, polnocDna, prepocitaj, pripravProgram, radar, testovaciProgram, uloz, volby, vOkne, vyberSkupinu, zmeskane } from './stav.ts';
 import type { Zobrazenie } from './stav.ts';
 import { obnovMojeEpg } from './moje.ts';
-import { doplnMesiac, mameStranky, obnovZoStranok, otvorStaryDen } from './stranky.ts';
+import { doplnMesiac, mameStranky, obnovZoStranok, otvorStaryDen, staciMojeEpg } from './stranky.ts';
 import { trezor } from './trezor.ts';
 import { oznacKliknutim, ukazOznacene, zapniOznacovanie } from './vyber.ts';
 import { DOMOV, KLAVESY, je, ZOBRAZENIA } from './klavesy.ts';
+import { jeSiroko } from './miery.ts';
 import { domov, NAVRHY } from './zobrazenia/domov.ts';
 import { jedalnicek } from './zobrazenia/jedalnicek.ts';
 import { stlpce, teraz, zoznam } from './zobrazenia/ostatne.ts';
@@ -119,6 +127,7 @@ function kresliStitky(): void {
   vymen($('stitky'), prazdny
     ? [h('span', { class: 'rada' }, 'Skús:'), NAVRHY.filter((n) => p.hodnotene || !/ nad \d/.test(n)).map((n) => h('button', { class: 'navrh', onclick: () => { zmenText(n); pole.focus(); } }, n))]
     : [stitky.map((s) => h('button', { class: 'stitok', 'aria-label': `Zrušiť ${s.popis}`, onclick: () => zmenText(bezStitku(volby.text, s)) }, s.popis, h('i', { 'aria-hidden': 'true' }, '×'))),
+      p.rozbor.nevyuzite.length > 0 && h('span', { class: 'nevyuzite' }, 'Nepoužité: ', p.rozbor.nevyuzite.map((x) => x.slovo).join(', ')),
       viacDni && !['zoznam', 'temy', 'vecer'].includes(volby.zobrazenie) && h('button', { class: 'odkaz', onclick: () => { volby.zobrazenie = 'zoznam'; uloz(); kresli(); } }, 'Všetky dni naraz'),
       p.zhodInde > 0 && denny && h('button', { class: 'odkaz', onclick: () => zvolSkupinu('vsetky') }, `Na ostatných staniciach ešte ${p.zhodInde}`),
       h('button', { class: 'odkaz', onclick: () => zmenText('') }, 'Zrušiť všetko')]);
@@ -130,10 +139,11 @@ function kresliStitky(): void {
 }
 
 function kresliRadar(): void {
-  const vsetko = radar(), r = vsetko.slice(0, 3), islo = zmeskane().slice(0, 3);
-  const e = $('radar');
-  e.hidden = !r.length && !islo.length;
-  vymen(e, r.length > 0 && h('b', {}, 'Z tvojho zoznamu: '), r.map((x, i) => [i > 0 && ', ', h('button', { class: 'odkaz', 'data-relacia': x.id }, `${x.nazov} (${x.od <= p.teraz ? 'práve beží' : `${denSlovom(x.od)} ${hhmm(x.od)}`}, ${nazovStanice(x.stanica)})`)]), vsetko.length > 3 && [' a ', h('button', { class: 'odkaz', onclick: () => { volby.zobrazenie = 'zoznam'; volby.lenZhody = true; zmenText('môj zoznam'); } }, `ďalšie (${vsetko.length - 3})`)],
+  const e = $('radar'), vHlavicke = !!e.closest('.pole');
+  const vsetko = radar(), r = vsetko.slice(0, vHlavicke ? 2 : 3), islo = zmeskane().slice(0, vHlavicke ? Math.max(0, 1 - r.length) : 3);
+  // V hlavičke je vedľa požiadavky; keď divák niečo hľadá, miesto patrí jemu.
+  e.hidden = (!r.length && !islo.length) || (vHlavicke && (!p.rozbor.prazdny || volby.zobrazenie === 'domov'));
+  vymen(e, r.length > 0 && h('b', {}, 'Z tvojho zoznamu: '), r.map((x, i) => [i > 0 && ', ', h('button', { class: 'odkaz', 'data-relacia': x.id }, `${x.nazov} (${x.od <= p.teraz ? 'práve beží' : `${denSlovom(x.od)} ${hhmm(x.od)}`}, ${nazovStanice(x.stanica)})`)]), vsetko.length > r.length && [' a ', h('button', { class: 'odkaz', onclick: () => { volby.zobrazenie = 'zoznam'; volby.lenZhody = true; zmenText('môj zoznam'); } }, `ďalšie (${vsetko.length - r.length})`)],
     islo.length > 0 && [h('b', {}, `${r.length ? ' ' : ''}Zmeškané: `), islo.map((x, i) => [i > 0 && ', ', h('button', { class: 'odkaz', 'data-relacia': x.id }, `${x.nazov} (${denSlovom(x.od)}, ${nazovStanice(x.stanica)})`)])]);
 }
 
@@ -142,13 +152,17 @@ function zapamatajZameranie(): () => void {
   const a = document.activeElement as HTMLElement | null;
   if (!a || a === document.body || a.closest('dialog')) return () => {};
   const oblast = a.closest<HTMLElement>('[id]:not(button):not(input):not(select):not(textarea)');
-  const znak = a.tagName.toLowerCase() + (a.classList[0] ? `.${CSS.escape(a.classList[0])}` : '') + (a.dataset.relacia ? `[data-relacia="${CSS.escape(a.dataset.relacia)}"]` : '');
-  const poradie = oblast ? [...oblast.querySelectorAll(znak)].indexOf(a) : -1;
+  const podobne = a.tagName.toLowerCase() + (a.classList[0] ? `.${CSS.escape(a.classList[0])}` : '');
+  const znak = podobne + (a.dataset.relacia ? `[data-relacia="${CSS.escape(a.dataset.relacia)}"]` : '');
+  const miesto = (z: string) => (oblast ? [...oblast.querySelectorAll(z)].indexOf(a) : -1);
+  const poradie = miesto(znak), medziPodobnymi = miesto(podobne);
   return () => {
     if (a.isConnected && document.activeElement === a) return;
     const o = a.id ? null : oblast && document.getElementById(oblast.id);
-    const zhody = o ? [...o.querySelectorAll<HTMLElement>(znak)] : [];
-    const novy = a.id ? document.getElementById(a.id) : zhody[poradie] ?? zhody.at(-1) ?? o?.querySelector<HTMLElement>('button');
+    const vsetky = (z: string) => (o ? [...o.querySelectorAll<HTMLElement>(z)] : []);
+    const zhody = vsetky(znak);
+    // Relácia sa medzitým skončila: zameria sa tá, ktorá je na jej mieste.
+    const novy = a.id ? document.getElementById(a.id) : zhody[poradie] ?? zhody[zhody.length - 1] ?? vsetky(podobne)[medziPodobnymi] ?? o?.querySelector<HTMLElement>('button');
     novy?.focus({ preventScroll: true });
   };
 }
@@ -179,23 +193,55 @@ function zvlastnyStav(): HTMLElement | null {
   return prazdnyStav('Program z toho dňa sa nenašiel.', 'stary-den-sa-nenasiel', h('button', { class: 'tl hlavne', onclick: () => chodNaDen(0) }, 'Späť na dnešok'));
 }
 
+/** Čo sa v ploche posúva samo; pri obnove ostane, kde bolo. */
+const POSUVNE = '.stlpce, .plagaty, .register, .ovladanie, .ovladanieTem, .volba';
+
+/** Na šírku sa „Z tvojho zoznamu“ a „Len zhody“ zmestia do hlavičky; program tak začína vyššie. */
+function rozlozVrch(): void {
+  const siroko = jeSiroko(), koren = document.documentElement;
+  koren.classList.toggle('nizka', volby.zobrazenie !== 'domov');
+  const kam = siroko ? document.querySelector('.pole')! : document.querySelector('.lista.druha')!;
+  if ($('radar').parentElement !== kam) kam.append($('len'), $('radar'));
+  $('ovladace').classList.toggle('usporne', siroko && volby.zobrazenie === 'stlpce' && !document.querySelector('.lista.prva.vitanie'));
+}
+/** Dva riadky v Stĺpcoch sa zmestia aj do užšieho okna: medzery sa stiahnu, potom ustúpia slová, ktoré nesie ikona alebo posuvník, a podrobnosť prejde do prvého riadka. */
+function zhusti(): void {
+  const e = $('ovladace');
+  const vRiadku = (...co: string[]) => { const y = co.flatMap((x) => [...e.querySelectorAll(x)]).filter((x) => x.getClientRects().length).map((x) => { const r = x.getBoundingClientRect(); return r.top + r.height / 2; }); return Math.max(...y) - Math.min(...y) < 14; };
+  e.classList.remove('husto1', 'husto2', 'husto3');
+  if (!e.classList.contains('usporne')) return;
+  for (const stupen of ['husto1', 'husto2', 'husto3']) {
+    if (vRiadku('#dni', '#casti', '.akcieZnacenia') && vRiadku('#skupiny', '#hustota', '.posuvnik')) return;
+    e.classList.add(stupen);
+  }
+}
+let boloSiroko = jeSiroko();
+addEventListener('resize', () => { if (jeSiroko() !== boloSiroko) { boloSiroko = !boloSiroko; kresli(); } else zhusti(); });
+
 function kresli(): void {
   const vratZameranie = zapamatajZameranie();
   document.querySelectorAll<HTMLElement>('#pohlady button').forEach((b) => b.setAttribute('aria-current', b.dataset.pohlad === volby.zobrazenie ? 'page' : 'false'));
   prepocitaj(); zabudniVahy();
-  kresliDni(); kresliSkupiny(); kresliStitky(); kresliRadar();
-  const y = scrollY;
-  const stary = document.querySelector('.stlpce');
-  const x = stary?.scrollLeft ?? 0, yStlpcov = stary?.scrollTop ?? 0;
-  const novy = zvlastnyStav() ?? POHLADY[volby.zobrazenie]();
+  kresliDni(); kresliSkupiny(); kresliStitky();
+  const y = scrollY, ibaObnova = nakreslene === podpis();
+  const posunute = [...$('plocha').querySelectorAll(POSUVNE)].map((e) => [e.className, e.scrollLeft, e.scrollTop] as const);
+  vymen($('casti')); vymen($('hustota'));
+  const zvlastny = zvlastnyStav();
+  rozlozVrch(); kresliRadar();
+  const novy = zvlastny ?? POHLADY[volby.zobrazenie]();
   vymen($('plocha'), novy);
   nakreslene = podpis();
   ukazOznacene();
-  const stlpce2 = novy.querySelector('.stlpce');
-  if (stlpce2 && stary) { stlpce2.scrollLeft = x; stlpce2.scrollTop = yStlpcov; }
+  novy.querySelectorAll(POSUVNE).forEach((e, i) => {
+    const bolo = posunute[i];
+    if (!bolo || bolo[0] !== e.className || !(ibaObnova || e.classList.contains('stlpce'))) return;
+    if (bolo[1]) e.scrollLeft = bolo[1];
+    if (bolo[2]) e.scrollTop = bolo[2];
+  });
   scrollTo(scrollX, y);
   $('dni').hidden = volby.zobrazenie === 'teraz';
   $('o-ukazke').hidden = p.zdroj.vlastny || !!p.uvitanie;
+  zhusti();
   vratZameranie();
 }
 
@@ -216,8 +262,8 @@ function zmenText(t: string, pise = false): void {
     if (prve && Math.abs(prve.od - p.stred) > 3 * 3_600_000) p.stred = Math.max(p.den === 0 ? p.teraz : 0, prve.od + 1_800_000);
   }
   clearTimeout(odlozene);
-  if (obnovZhody()) { kresliDni(); kresliStitky(); return; }
-  kresliDni(); kresliStitky();
+  if (obnovZhody()) { kresliDni(); kresliStitky(); kresliRadar(); return; }
+  kresliDni(); kresliStitky(); kresliRadar();
   odlozene = setTimeout(kresli, pise ? 90 : 0) as unknown as number;
 }
 
@@ -261,10 +307,23 @@ document.addEventListener('keydown', (e) => {
   const z = e.key === DOMOV ? 'domov' : ZOBRAZENIA[Number(e.key) - 1];
   if (z) otvorPohlad(z);
 });
-// Čas beží ďalej: raz za minútu, a len keď sa na stránku niekto pozerá.
+/** Divák práve píše, vyberá zo zoznamu alebo drží tlačidlo myši; prekreslenie by mu to vzalo spod ruky. */
+const zaneprazdneny = () => !!document.querySelector('dialog[open], #plocha input:focus, #plocha select:focus, #plocha textarea:focus') || $('plocha').matches(':active');
+/** Stav sťahovania číta z miestneho súboru. Keď sa zmenil, prepíše sa pri reláciách, na domovskej stránke aj v dlaždici. */
+async function ukazStahovanie(): Promise<void> {
+  if (!await obnovStahovanie()) return;
+  if (volby.zobrazenie === 'domov' && !zaneprazdneny()) kresli(); else ukazOznacene();
+}
+/** Môj program z druhého programu platí hneď, ako sa v ňom zmení. Ostatné okná ostanú otvorené. */
+const zosulad = () => { if (!document.hidden) void zosuladMoje(kresli); };
+/** Pozreté a stiahnuté z druhého programu. Kým divák niečo píše alebo drží, prekreslí sa až pri najbližšej minúte. */
+const zosuladStavy = () => { if (!document.hidden) void zosuladTituly().then((zmena) => { if (zmena && !zaneprazdneny()) kresli(); else if (zmena) ukazOznacene(); }); };
+// Čas beží ďalej: raz za minútu, a len keď sa na stránku niekto pozerá. Zameraná relácia ostáva zameraná.
 setInterval(() => {
   pouziSvetlo();
-  if (document.hidden || document.querySelector('dialog[open]') || document.activeElement?.closest('#plocha')) return;
+  if (document.hidden) return;
+  void ukazStahovanie();
+  if (zaneprazdneny()) return;
   const priTeraz = Math.abs(p.stred - p.teraz) < 120_000;
   p.teraz = Date.now();
   if (priTeraz && p.den === 0) p.stred = p.teraz;
@@ -273,8 +332,9 @@ setInterval(() => {
 
 /** Program si Večernica berie sama, divák nerobí nič. */
 async function programStanic(): Promise<void> {
+  if (TEST) { p.surovy = testovaciProgram(); pripravProgram(); kresli(); return; }
   await obnovMojeEpg(kresli).catch(() => false); // chybu ukáže okno Moje EPG
-  if (!mameStranky()) { if (p.uvitanie) { p.uvitanie = ''; kresli(); } return; }
+  if (!mameStranky() || staciMojeEpg()) { if (p.uvitanie) { p.uvitanie = ''; kresli(); } return; }
   const prvy = !p.zdroj.vlastny;
   if (prvy && p.uvitanie) { p.uvitanie = 'nacitava'; kresli(); }
   const mame = await obnovZoStranok(kresli).catch(() => false);
@@ -296,14 +356,24 @@ pouziTelevizor();
 zapniOvladac();
 zapniOznacovanie();
 doplnIkony();
-if (aplikacia) p.uvitanie = 'nacitava';
+if (aplikacia && !TEST) p.uvitanie = 'nacitava';
+pasTestu();
 pripravProgram();
 kresli();
 void (async () => {
   await most.pripoj();
+  await obnovStahovanie();
   // Počasie a maľby má iba mostík, prvé kreslenie o nich ešte nevedelo.
   if (most.malby.has(volby.tema)) { pouziVzhlad(); obnovIkony(); }
   if (most.pocasie || most.malby.size) kresli();
+  if (most.vyber) {
+    await nacitajTituly();
+    setInterval(zosulad, 1000); setInterval(zosuladStavy, 5000); setInterval(() => { if (!document.hidden) void odovzdajOdporucania(); }, 20_000);
+    for (const x of ['visibilitychange', 'tituly-zmenene']) document.addEventListener(x, zosuladStavy);
+    addEventListener('focus', zosuladStavy);
+    addEventListener('focus', zosulad); document.addEventListener('visibilitychange', zosulad); document.addEventListener('moje-zmenene', zosulad);
+  }
+  if (most.vymena) zapniVymenu((moje) => { if (moje || !zaneprazdneny()) kresli(); else ukazOznacene(); });
   const zoznamy = await trezor.nacitajZoznamy();
   if (zoznamy?.zoznamy?.length) { nastavZoznamy(zoznamy); kresli(); }
   await obnovProgram(kresli);

@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { Stanica } from '../../../03-data/schema/program.ts';
-import { hladkaj } from '../../../04-jadro/index.ts';
-import { p, uloz, volby, vyberSkupinu, vyberStanice } from '../stav.ts';
+import { hladkaj, preusporiadaj } from '../../../04-jadro/index.ts';
+import { p, uloz, volby, vratMoje, vyberSkupinu, vyberStanice, zmenilMoje } from '../stav.ts';
+import { chybaZosuladenia } from '../zosuladenie.ts';
 import { h, vymen } from './html.ts';
 import { prazdnyStav } from './kresba.ts';
 import { okno } from './okna.ts';
@@ -18,7 +19,7 @@ const CASTI: [string, (s: Stanica) => boolean][] = [
  */
 export function mojProgram(zmena: () => void): void {
   const vybrane = h('ol', { class: 'vybrane', 'aria-label': 'Vybrané stanice v poradí' });
-  const nadpis = h('h3', {}), prazdne = h('div', {});
+  const nadpis = h('h3', {}), prazdne = h('div', {}), dalsie = h('div', {});
   const zoznam = h('div', { class: 'vyber' });
   const hladanie = h('input', { id: 'moj-hladaj', type: 'search', placeholder: 'Nájsť stanicu', 'aria-label': 'Nájsť stanicu' });
   const nazov = (id: string) => volby.upravy[id]?.nazov ?? p.surovy.stanice.find((s) => s.id === id)?.nazov;
@@ -31,13 +32,13 @@ export function mojProgram(zmena: () => void): void {
     if (ano) volby.skupina = 'oblubene';
     uloz(); vyberSkupinu(); zmena(); kresli();
   };
-  /** Presunie stanicu na iné miesto medzi viditeľnými; tie, čo práve chýbajú, ostanú na konci. */
+  /** Presunie stanicu na iné miesto medzi viditeľnými; tie, čo práve chýbajú, ostanú na svojom mieste. */
   const presun = (id: string, kam: number) => {
     const v = moje(), i = v.indexOf(id);
     if (i < 0 || kam < 0 || kam >= v.length || kam === i) return false;
     v.splice(kam, 0, ...v.splice(i, 1));
-    volby.oblubene = [...v, ...volby.oblubene.filter((x) => !v.includes(x))];
-    uloz(); vyberSkupinu(); zmena(); kresliVybrane();
+    volby.oblubene = preusporiadaj(volby.oblubene, v);
+    zmenilMoje(); uloz(); vyberSkupinu(); zmena(); kresliVybrane();
     return true;
   };
 
@@ -56,6 +57,10 @@ export function mojProgram(zmena: () => void): void {
       rukovat.addEventListener('pointerdown', (e) => tahaj(e, riadok));
       return riadok;
     }));
+    const chybaju = volby.oblubene.filter((id) => nazov(id) === undefined && volby.nazvyMojich[id]).map((id) => volby.nazvyMojich[id]), predtym = volby.mojePredtym.oblubene.length;
+    vymen(dalsie, chybaju.length > 0 && h('p', { class: 'pozn' }, `Na svojom mieste čakajú stanice, ktoré tu teraz program nemajú: ${chybaju.join(', ')}.`),
+      chybaZosuladenia && h('p', { class: 'pozn' }, `Zoznam z druhého programu sa nedá prečítať. ${chybaZosuladenia}`),
+      predtym > 0 && h('button', { class: 'odkaz', onclick: () => { vratMoje(); zmena(); kresli(); } }, `Vrátiť predošlý zoznam (${predtym})`));
     if (zamerane.startsWith('moj-') && !document.activeElement?.closest('#moj-program')) document.getElementById(zamerane)?.focus({ preventScroll: true });
   }
 
@@ -102,9 +107,11 @@ export function mojProgram(zmena: () => void): void {
 
   const d = okno('moj-program', 'Môj TV program', h('h2', {}, 'Môj TV program'),
     h('p', {}, 'Zaškrtni stanice, ktoré chceš mať hneď po otvorení. Ostatné nájdeš vždy pod tlačidlom Všetky.'),
-    h('div', { class: 'dvaStlpce' }, h('section', {}, hladanie, zoznam), h('section', {}, nadpis, prazdne, vybrane)),
+    h('div', { class: 'dvaStlpce' }, h('section', {}, hladanie, zoznam), h('section', {}, nadpis, prazdne, vybrane, dalsie)),
     h('div', { class: 'volba' }, h('button', { class: 'tl hlavne', onclick: () => d.close() }, 'Hotovo')));
   kresli();
+  document.addEventListener('moje-prevzate', kresli);
+  d.addEventListener('close', () => document.removeEventListener('moje-prevzate', kresli));
   // Na dotykovej obrazovke by zameranie hneď vysunulo klávesnicu.
   if (matchMedia('(pointer: fine)').matches) hladanie.focus({ preventScroll: true });
 }

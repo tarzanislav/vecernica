@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { Poradie, Stanica } from '../../../03-data/schema/program.ts';
 import katalog from '../../../03-data/stanice.json' with { type: 'json' };
+import pripravene from '../../../03-data/stanice-pripravene.json' with { type: 'json' };
 import { hladkaj } from '../hladanie/text.ts';
 
 /**
@@ -58,10 +59,12 @@ export interface Katalog {
   podlaNazvu: Map<string, { doma: boolean; plati: string[]; z: Zaznam }[]>;
   podlaTvg: Map<string, Zaznam>;
   podlaDvb: Map<string, Zaznam>;
+  /** id → ďalšie názvy; pri známej stanici platia aj tie, ktoré inak potrebujú krajinu */
+  dalsieNazvy: Map<string, string[]>;
 }
 
 export function pripravKatalog(stanice: ZaznamStanice[]): Katalog {
-  const k: Katalog = { podlaNazvu: new Map(), podlaTvg: new Map(), podlaDvb: new Map() };
+  const k: Katalog = { podlaNazvu: new Map(), podlaTvg: new Map(), podlaDvb: new Map(), dalsieNazvy: new Map() };
   const vyznam = new Map(stanice.map((s, i) => [s.id, i]));
   // Zaniknutá stanica je posledná, aby jej názov mohla prevziať nová.
   for (const s of [...stanice.filter((x) => !x.zaniknuta), ...stanice.filter((x) => x.zaniknuta)]) {
@@ -71,12 +74,31 @@ export function pripravKatalog(stanice: ZaznamStanice[]): Katalog {
       const kluc = naSlova(nazov).join(''), v = k.podlaNazvu.get(kluc), nove = { doma, plati: s.plati, z };
       if (v) v.push(nove); else k.podlaNazvu.set(kluc, [nove]);
     }
+    const dalsie = [...(s.aliasy ?? []), ...(s.aliasyDoma ?? [])];
+    if (dalsie.length) k.dalsieNazvy.set(s.id, dalsie);
     for (const t of s.tvgId ?? []) if (!k.podlaTvg.has(t.toLowerCase())) k.podlaTvg.set(t.toLowerCase(), z);
     for (const d of s.dvb ?? []) if (!k.podlaDvb.has(d)) k.podlaDvb.set(d, z);
   }
   return k;
 }
 const KATALOG = pripravKatalog(katalog.stanice as unknown as ZaznamStanice[]);
+/**
+ * Stanice, ktoré vieme zaradiť, trvalé označenie však ešte nedostanú. Programy, ktoré si vymieňajú
+ * Môj TV program, ho musia začať používať naraz, inak by jeden druhému stanicu zmazal.
+ */
+const PRIPRAVENE = pripravKatalog(pripravene.stanice as unknown as ZaznamStanice[]);
+/** Pripravená stanica ide hneď za tú, ku ktorej patrí. */
+const VYZNAM_PRIPRAVENYCH = new Map(pripravene.stanice.map((s, i) => [s.id, katalog.stanice.findIndex((x) => x.id === s.za) + (i + 1) / 1000]));
+
+/** Verejný názov stanice s trvalým označením, aj s časovým posunom. Neznáme označenie nemá názov. */
+export function nazovZKatalogu(id: string): string | undefined {
+  const [, zaklad, posun] = /^(.*?)(?:\.plus(\d+))?$/.exec(id)!, nazov = NAZVY.get(zaklad);
+  return nazov && posun ? `${nazov} +${posun}` : nazov;
+}
+const NAZVY = new Map(katalog.stanice.map((s) => [s.id, s.nazov]));
+
+/** Ako inak ľudia volajú známu stanicu: „Dajto“, „Barrandov“. */
+export const dalsieNazvy = (id: string, kde: Katalog = KATALOG): string[] => kde.dalsieNazvy.get(id) ?? [];
 
 /** Nájde stanicu, ktorej názov aj krajina sedia. Presná krajina má prednosť. */
 function najdi(kde: Katalog, kluc: string, krajina?: string): Zaznam | undefined {
@@ -144,6 +166,18 @@ function vZozname(kde: Katalog, slova: string[], krajina?: string): { z?: Zaznam
   return { z, krajina: k, kluc: jadro.join('') };
 }
 
+/** Neznáma stanica známej značky („Filmbox+ Emotion“) patrí tam, kde jej sestry. Označenie nedostane. */
+export function poradieZnacky(nazov: string, kde: Katalog = KATALOG): Poradie | undefined {
+  const { slova } = rozdelNazov(nazov);
+  for (let n = slova.length - 1; n > 0; n--) {
+    const kluc = slova.slice(0, n).join('');
+    if (kluc.length < 4 || (n === 1 && kluc.length < 6)) return undefined;
+    const z = kde.podlaNazvu.get(kluc)?.find((x) => !x.doma)?.z;
+    if (z) return z.poradie;
+  }
+  return undefined;
+}
+
 /** „Markíza HD“ je pre diváka Markíza. Prípona ostane iba tam, kde by dve stanice mali rovnaký názov. */
 export function kratkeNazvy(stanice: Stanica[]): Stanica[] {
   const bez = (n: string) => n.replace(/(?:\s+(?:full ?hd|fhd|uhd|hd|sd|4k))+$/i, '').trim() || n;
@@ -200,6 +234,8 @@ export function rovnakaStanica(id: string, nazov: string): string {
 /** Zaradí stanicu podľa názvu a id. Menší význam znamená dôležitejšiu stanicu. */
 export function zaradStanicu(id: string, nazov: string): { poradie: Poradie; krajina?: string; vyznam: number; idStanice?: string } {
   const v = hladaj({ nazov, tvgId: id }, KATALOG);
+  const c = v.z ? undefined : hladaj({ nazov, tvgId: id }, PRIPRAVENE);
+  if (c?.z && !c.nejasne) return { poradie: c.z.poradie, vyznam: VYZNAM_PRIPRAVENYCH.get(c.z.id)!, ...(c.z.krajina ? { krajina: c.z.krajina } : {}) };
   const krajina = v.z?.krajina ?? v.krajina;
   const poradie: Poradie = v.z ? v.z.poradie
     : krajina === 'SK' || krajina === 'CZ' ? 1

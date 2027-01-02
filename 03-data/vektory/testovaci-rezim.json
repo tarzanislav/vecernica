@@ -1,0 +1,389 @@
+{
+ "znak": {
+  "nazov": "testovaci-rezim",
+  "obsah": {
+   "format": "testovaci-rezim",
+   "verzia": 1,
+   "zariadenie": "aaaaaaa1"
+  }
+ },
+ "poznamka": "Čo v testovacom režime beží v čase teraz; s je poradie stanice v 03-data/ROZHRANIE.md, časy sú sekundy UTC a deň sa počíta v pásme Európa/Bratislava.",
+ "rozpis": [
+  {
+   "teraz": 1798574400,
+   "bezi": [
+    {
+     "s": 0,
+     "od": 1798574400,
+     "do": 1798581600,
+     "nazov": "Kalná voda",
+     "rok": 2008
+    },
+    {
+     "s": 1,
+     "od": 1798574400,
+     "do": 1798581600,
+     "nazov": "Papierová loď",
+     "rok": 1994
+    },
+    {
+     "s": 2,
+     "od": 1798574400,
+     "do": 1798581600,
+     "nazov": "Siedmy výťah",
+     "rok": 2016
+    },
+    {
+     "s": 3,
+     "od": 1798574400,
+     "do": 1798581600,
+     "nazov": "Vlak do Nikam",
+     "rok": 2021
+    },
+    {
+     "s": 4,
+     "od": 1798574400,
+     "do": 1798581600,
+     "nazov": "Zlatá lipa",
+     "rok": 1999
+    },
+    {
+     "s": 5,
+     "od": 1798574400,
+     "do": 1798581600,
+     "nazov": "Modrá záhrada",
+     "rok": 2005
+    }
+   ]
+  },
+  {
+   "teraz": 1798588800,
+   "bezi": [
+    {
+     "s": 0,
+     "od": 1798588800,
+     "do": 1798596000,
+     "nazov": "Papierová loď",
+     "rok": 1994
+    },
+    {
+     "s": 1,
+     "od": 1798588800,
+     "do": 1798596000,
+     "nazov": "Siedmy výťah",
+     "rok": 2016
+    },
+    {
+     "s": 2,
+     "od": 1798588800,
+     "do": 1798596000,
+     "nazov": "Vlak do Nikam",
+     "rok": 2021
+    },
+    {
+     "s": 3,
+     "od": 1798588800,
+     "do": 1798596000,
+     "nazov": "Zlatá lipa",
+     "rok": 1999
+    },
+    {
+     "s": 4,
+     "od": 1798588800,
+     "do": 1798596000,
+     "nazov": "Modrá záhrada",
+     "rok": 2005
+    },
+    {
+     "s": 5,
+     "od": 1798588800,
+     "do": 1798596000,
+     "nazov": "Kalná voda",
+     "rok": 2008
+    }
+   ]
+  },
+  {
+   "teraz": 1798756200,
+   "bezi": [
+    {
+     "s": 0,
+     "od": 1798754400,
+     "do": 1798761600,
+     "nazov": "Sneh na moste",
+     "rok": 1978
+    },
+    {
+     "s": 1,
+     "od": 1798754400,
+     "do": 1798761600,
+     "nazov": "Hodinár z Dolnej",
+     "rok": 1965
+    },
+    {
+     "s": 2,
+     "od": 1798754400,
+     "do": 1798761600,
+     "nazov": "Dva dáždniky",
+     "rok": 1983
+    },
+    {
+     "s": 3,
+     "od": 1798754400,
+     "do": 1798761600,
+     "nazov": "Strážca majáka",
+     "rok": 1987
+    },
+    {
+     "s": 4,
+     "od": 1798754400,
+     "do": 1798761600,
+     "nazov": "Tichý prístav",
+     "rok": 2001
+    },
+    {
+     "s": 5,
+     "od": 1798754400,
+     "do": 1798761600,
+     "nazov": "Lipový med",
+     "rok": 2012
+    }
+   ]
+  },
+  {
+   "teraz": 1798775940,
+   "bezi": [
+    {
+     "s": 0,
+     "od": 1798768800,
+     "do": 1798776000,
+     "nazov": "Hodinár z Dolnej",
+     "rok": 1965
+    },
+    {
+     "s": 1,
+     "od": 1798768800,
+     "do": 1798776000,
+     "nazov": "Dva dáždniky",
+     "rok": 1983
+    },
+    {
+     "s": 2,
+     "od": 1798768800,
+     "do": 1798776000,
+     "nazov": "Strážca majáka",
+     "rok": 1987
+    },
+    {
+     "s": 3,
+     "od": 1798768800,
+     "do": 1798776000,
+     "nazov": "Tichý prístav",
+     "rok": 2001
+    },
+    {
+     "s": 4,
+     "od": 1798768800,
+     "do": 1798776000,
+     "nazov": "Lipový med",
+     "rok": 2012
+    },
+    {
+     "s": 5,
+     "od": 1798768800,
+     "do": 1798776000,
+     "nazov": "Sneh na moste",
+     "rok": 1978
+    }
+   ]
+  },
+  {
+   "teraz": 1806193800,
+   "bezi": [
+    {
+     "s": 0,
+     "od": 1806192000,
+     "do": 1806195600,
+     "nazov": "Vlak do Nikam",
+     "rok": 2021
+    },
+    {
+     "s": 1,
+     "od": 1806192000,
+     "do": 1806195600,
+     "nazov": "Zlatá lipa",
+     "rok": 1999
+    },
+    {
+     "s": 2,
+     "od": 1806192000,
+     "do": 1806195600,
+     "nazov": "Modrá záhrada",
+     "rok": 2005
+    },
+    {
+     "s": 3,
+     "od": 1806192000,
+     "do": 1806195600,
+     "nazov": "Kalná voda",
+     "rok": 2008
+    },
+    {
+     "s": 4,
+     "od": 1806192000,
+     "do": 1806195600,
+     "nazov": "Papierová loď",
+     "rok": 1994
+    },
+    {
+     "s": 5,
+     "od": 1806192000,
+     "do": 1806195600,
+     "nazov": "Siedmy výťah",
+     "rok": 2016
+    }
+   ]
+  },
+  {
+   "teraz": 1806197400,
+   "bezi": [
+    {
+     "s": 0,
+     "od": 1806195600,
+     "do": 1806202800,
+     "nazov": "Dva dáždniky",
+     "rok": 1983
+    },
+    {
+     "s": 1,
+     "od": 1806195600,
+     "do": 1806202800,
+     "nazov": "Strážca majáka",
+     "rok": 1987
+    },
+    {
+     "s": 2,
+     "od": 1806195600,
+     "do": 1806202800,
+     "nazov": "Tichý prístav",
+     "rok": 2001
+    },
+    {
+     "s": 3,
+     "od": 1806195600,
+     "do": 1806202800,
+     "nazov": "Lipový med",
+     "rok": 2012
+    },
+    {
+     "s": 4,
+     "od": 1806195600,
+     "do": 1806202800,
+     "nazov": "Sneh na moste",
+     "rok": 1978
+    },
+    {
+     "s": 5,
+     "od": 1806195600,
+     "do": 1806202800,
+     "nazov": "Hodinár z Dolnej",
+     "rok": 1965
+    }
+   ]
+  },
+  {
+   "teraz": 1824937200,
+   "bezi": [
+    {
+     "s": 0,
+     "od": 1824937200,
+     "do": 1824948000,
+     "nazov": "Dva dáždniky",
+     "rok": 1983
+    },
+    {
+     "s": 1,
+     "od": 1824937200,
+     "do": 1824948000,
+     "nazov": "Strážca majáka",
+     "rok": 1987
+    },
+    {
+     "s": 2,
+     "od": 1824937200,
+     "do": 1824948000,
+     "nazov": "Tichý prístav",
+     "rok": 2001
+    },
+    {
+     "s": 3,
+     "od": 1824937200,
+     "do": 1824948000,
+     "nazov": "Lipový med",
+     "rok": 2012
+    },
+    {
+     "s": 4,
+     "od": 1824937200,
+     "do": 1824948000,
+     "nazov": "Sneh na moste",
+     "rok": 1978
+    },
+    {
+     "s": 5,
+     "od": 1824937200,
+     "do": 1824948000,
+     "nazov": "Hodinár z Dolnej",
+     "rok": 1965
+    }
+   ]
+  },
+  {
+   "teraz": 1824951600,
+   "bezi": [
+    {
+     "s": 0,
+     "od": 1824948000,
+     "do": 1824955200,
+     "nazov": "Zlatá lipa",
+     "rok": 1999
+    },
+    {
+     "s": 1,
+     "od": 1824948000,
+     "do": 1824955200,
+     "nazov": "Modrá záhrada",
+     "rok": 2005
+    },
+    {
+     "s": 2,
+     "od": 1824948000,
+     "do": 1824955200,
+     "nazov": "Kalná voda",
+     "rok": 2008
+    },
+    {
+     "s": 3,
+     "od": 1824948000,
+     "do": 1824955200,
+     "nazov": "Papierová loď",
+     "rok": 1994
+    },
+    {
+     "s": 4,
+     "od": 1824948000,
+     "do": 1824955200,
+     "nazov": "Siedmy výťah",
+     "rok": 2016
+    },
+    {
+     "s": 5,
+     "od": 1824948000,
+     "do": 1824955200,
+     "nazov": "Vlak do Nikam",
+     "rok": 2021
+    }
+   ]
+  }
+ ]
+}

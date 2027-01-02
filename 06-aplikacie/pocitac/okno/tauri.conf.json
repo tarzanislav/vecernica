@@ -22,6 +22,7 @@
     "windows": {
       "nsis": {
         "installMode": "currentUser",
+        "compression": "none",
         "installerIcon": "ikony/ikona.ico",
         "sidebarImage": "instalator/bok.bmp",
         "languages": ["Slovak"],

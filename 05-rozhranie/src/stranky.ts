@@ -11,8 +11,9 @@ import { p, polnocDna, pripravProgram, uloz, volby, zabudniUkazkove } from './st
  * Najprv dnešok, aby ho bolo hneď vidieť, potom ďalšie dni a nakoniec pomaly,
  * po jednom dni, mesiac dozadu. Starý deň sa sťahuje iba raz.
  *
- * Kto má vlastné EPG, vidí to svoje. Stránky staníc ho iba doplnia o hercov, premiéry,
- * odkazy a starší program.
+ * Kto má vlastné EPG, vidí iba to svoje a stránky staníc sa vtedy nečítajú, aby sa dva
+ * programy nemiešali. Zapnú sa samy, iba keď jeho EPG na túto chvíľu nič nemá, a pre
+ * starší deň, na ktorý divák sám ťukne.
  */
 export const NAZOV_STRANOK = 'zo stránok staníc';
 /** Medzi starými dňami, nech to servery ani nezbadajú. */
@@ -25,6 +26,8 @@ const zdroje = () => ZDROJE_STRANOK.filter((z) => most.stranky.includes(z.id));
 export const mameStranky = () => most.stranky.length > 0;
 /** Vlastný program diváka má prednosť; kým ho neotvorí, platia stránky staníc. */
 export const zoStranok = () => most.stranky.length > 0 && (!p.zdroj.vlastny || p.zdroj.nazov === NAZOV_STRANOK);
+/** Vlastné EPG má program na túto chvíľu, stránky staníc netreba. */
+export const staciMojeEpg = () => p.zdroj.vlastny && !zoStranok() && p.surovy.relacie.some((r) => r.od <= Date.now() && r.do > Date.now());
 export const nazvyZdrojov = () => mena(zdroje());
 export const klucPosunu = (den: number) => klucDna(polnocDna(den) + 12 * 3_600_000);
 
@@ -127,7 +130,7 @@ export async function doplnMesiac(zmena: () => void): Promise<void> {
   for (let d = -2; d >= -DNI_ARCHIVU; d--) {
     const kluc = klucPosunu(d);
     if (volby.doplnene.includes(kluc)) continue;
-    if (!volby.archiv || !mameStranky()) return;
+    if (!volby.archiv || !mameStranky() || staciMojeEpg()) return;
     const vsetky = zdroje().filter((z) => z.archiv), dnes = klucPosunu(0), maju = volby.ciastocne[kluc] ?? [];
     const kto = vsetky.filter((z) => zive.includes(z) && !maju.includes(z.id) && volby.mlcia[z.id] !== dnes);
     if (!kto.length) continue;

@@ -1,26 +1,31 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { Poradie, Relacia } from '../../../03-data/schema/program.ts';
 import { ukazka } from '../../../03-data/vzorky/ukazka.ts';
-import { adresaProgramuM3u, archivStanice, ChybaZdroja, citajM3u, citajXmltv, DNI_ARCHIVU, hhmm, jeSerial, klucCasti, kratkeNazvy, klucDna, klucTitulu, nazovDruhu, nazovKrajiny, nazovZanru, odhadReklam, odkazCsfd, odkazHistra, odkazImdb, odkazTmdb, pisXmltv, pokrytie, stanicePodlaM3u, titulZHistry } from '../../../04-jadro/index.ts';
+import { adresaProgramuM3u, archivStanice, ChybaZdroja, citajM3u, citajXmltv, DNI_ARCHIVU, hladkaj, hhmm, jeSerial, klucCasti, kratkeNazvy, klucDna, klucTitulu, nazovDruhu, nazovKrajiny, nazovZanru, odhadReklam, odkazCsfd, odkazHistra, odkazImdb, odkazTmdb, pisXmltv, pokrytie, stanicePodlaM3u, titulZHistry } from '../../../04-jadro/index.ts';
 import type { Odkaz, StanicaM3u } from '../../../04-jadro/index.ts';
 import { prijmiProgram, ulozene, ulozProgram } from '../archiv.ts';
 import { aplikacia, most } from '../most.ts';
 import { jeTelevizor, pouziTelevizor } from '../ovladac.ts';
-import { cisloHistry, nazovStanice, p, polnocDna, pripravProgram, radar, stanica, prepni, uloz, volby, zabudniUkazkove, prepniZoznamyHistry } from '../stav.ts';
+import { cisloHistry, nazovStanice, p, polnocDna, pripravProgram, maTitul, prepniStanicu, prepniTitul, radar, stanica, uloz, volby, zabudniUkazkove, prepniZoznamyHistry } from '../stav.ts';
 import type { UpravaStanice } from '../stav.ts';
 import { zalohaVolby } from '../zaloha.ts';
 import { zmenaRelacie } from '../zmeny.ts';
 import { nastavenie } from '../nastavenia.ts';
 import { NAZOV_MOJE } from '../moje.ts';
 import { mameStranky, NAZOV_STRANOK, nazvyMlciacich, nazvyZdrojov } from '../stranky.ts';
+import { TEST } from '../rezim.ts';
 import { trezor } from '../trezor.ts';
 import { jedenDoHistry } from '../chcem.ts';
 import { vyberMiesto } from '../pocasie.ts';
+import { vetaStahovania } from '../stahovanie.ts';
+import { chybaTitulov } from '../tituly.ts';
 import { prepniOznacenie, ucelOznacenia, ukazOznacene } from '../vyber.ts';
 import { h, oznam, ulozSubor, vymen, znacka } from './html.ts';
 import { ikona, IKONA_DRUHU, kresba, menoKresby, prazdnyStav, triedaObrazu } from './kresba.ts';
 import { nastavAktualizacii, priecinokVyberu, pripojenieHistry, stahovanieEpg } from './pocitac.ts';
-import { cislo, denSlovom, epizoda, jeTitul, minuty, repriza, trvanie, riadok, vDen } from './spolocne.ts';
+import { testovaciRezim } from './testovaci-rezim.ts';
+import { viacPocitacov } from './viac-pocitacov.ts';
+import { cislo, denSlovom, epizoda, jeTitul, minuty, repriza, rokDiela, trvanie, riadok, vDen } from './spolocne.ts';
 
 type Zmena = () => void;
 
@@ -67,7 +72,7 @@ export function programStanice(id: string, den = p.den, zmena: Zmena = () => {})
     if (vybrany) dni.scrollLeft = vybrany.offsetLeft - dni.offsetLeft - (dni.clientWidth - vybrany.offsetWidth) / 2;
   };
   if (!mozne.includes(den)) den = mozne.includes(0) ? 0 : mozne[0] ?? 0;
-  const moja = h('button', { class: 'tl', 'aria-pressed': String(volby.oblubene.includes(id)), onclick: () => { moja.setAttribute('aria-pressed', String(prepni('oblubene', id))); zmena(); } }, 'V Mojom programe');
+  const moja = h('button', { class: 'tl', 'aria-pressed': String(volby.oblubene.includes(id)), onclick: () => { moja.setAttribute('aria-pressed', String(prepniStanicu(id))); zmena(); } }, 'V Mojom programe');
   const arch = archivStanice(s);
   const d2 = okno('program-stanice', `Program stanice ${s.nazov}`, h('h2', {}, s.nazov),
     h('div', { class: 'volba' }, moja, arch && h('a', { class: 'tl', href: arch.adresa, target: '_blank', rel: 'noopener noreferrer' }, arch.nazov)), dni, obsah);
@@ -127,20 +132,21 @@ export function detail(r: Relacia, zmena: Zmena, hladaj: (t: string) => void): H
   const riadokUdaj = (k: string, v: string | Node[] | false | undefined | null) => !!v && v.length > 0 && h('div', {}, h('dt', {}, k), h('dd', {}, v));
 
   const d = okno('detail', r.nazov,
-    h('div', { class: 'zahlavie', 'data-druh': r.druh }, kresba(menoKresby(r)), h('p', { class: 'druhRelacie' }, ikona(IKONA_DRUHU[r.druh]), [nazovDruhu(r.druh), ...r.zanre.map(nazovZanru)].join(', ')),
-      h('h2', {}, r.nazov), h('p', {}, [r.povodny && r.povodny !== r.nazov && r.povodny, r.rok, epizoda(r)].filter(Boolean).join(' · '))),
+    h('div', { class: 'zahlavie', 'data-druh': r.druh }, kresba(menoKresby(r)), (r.druh !== 'zabava' || r.zanre.length > 0) && h('p', { class: 'druhRelacie' }, ikona(IKONA_DRUHU[r.druh]), [r.druh !== 'zabava' && nazovDruhu(r.druh), ...r.zanre.map(nazovZanru)].filter(Boolean).join(', ')),
+      h('h2', {}, r.nazov), h('p', {}, [r.povodny && r.povodny !== r.nazov && r.povodny, rokDiela(r), epizoda(r)].filter(Boolean).join(' · '))),
     h('p', { class: 'kedy' }, h('b', {}, `${denSlovom(r.od)} ${hhmm(r.od)}–${hhmm(r.do)}`), ' ', h('button', { class: 'odkaz', 'data-stanica': r.stanica }, nazovStanice(r.stanica)),
       bezi && h('span', { class: 'priebeh', style: `--k:${((p.teraz - r.od) / (r.do - r.od)).toFixed(3)}` })),
     zmena0 && h('p', { class: 'zmizla' }, `Stanica zmenila čas, pôvodne ${vDen(zmena0.povodna.od)} ${hhmm(zmena0.povodna.od)}.`),
     naraz && h('p', { class: 'zmizla' }, `V tom istom čase ide ${naraz.nazov}, ${hhmm(naraz.od)}, ${nazovStanice(naraz.stanica)}. Máš to v Chcem vidieť.`),
+    vetaStahovania(r),
     r.opis && h('p', {}, r.opis),
     titul && databazy,
     r.odkaz && h('div', { class: 'volba' }, h('a', { class: 'tl', href: r.odkaz, target: '_blank', rel: 'noopener noreferrer' }, bolo && ikona('da-sa-pozriet-uz-teraz-v-archive'), bolo ? 'Pozrieť na stránke stanice' : 'Stránka relácie')),
     bolo && archiv && !r.odkaz && h('div', { class: 'volba' }, h('a', { class: 'tl', href: archiv.adresa, target: '_blank', rel: 'noopener noreferrer', onclick: () => { navigator.clipboard?.writeText(r.nazov).then(() => oznam('Názov je skopírovaný, v archíve ho stačí vložiť.'), () => {}); } }, ikona('da-sa-pozriet-uz-teraz-v-archive'), archiv.nazov), h('small', {}, 'Či je relácia ešte dostupná, ukáže archív.')),
     h('div', { class: 'volba' },
-      titul && prepinac([ikona('chcem-vidiet'), 'Chcem vidieť'], volby.chcem.includes(kluc), () => { if (prepni('chcem', kluc)) void jedenDoHistry(r); }),
-      cast !== undefined && prepinac('Videná časť', volby.videne.includes(cast), () => prepni('videne', cast)),
-      titul && prepinac(cast === undefined ? 'Videné' : 'Videný celý seriál', volby.videne.includes(kluc), () => prepni('videne', kluc)),
+      titul && prepinac([ikona('chcem-vidiet'), 'Chcem vidieť'], maTitul('chcem', kluc), () => { if (prepniTitul('chcem', r)) void jedenDoHistry(r); }),
+      cast !== undefined && prepinac('Videná časť', maTitul('videne', cast), () => prepniTitul('videne', r, true)),
+      titul && prepinac(cast === undefined ? 'Videné' : 'Videný celý seriál', maTitul('videne', kluc), () => prepniTitul('videne', r)),
       prepinac('Označiť na stiahnutie', ucelOznacenia(r) === 'stiahnutie', () => { prepniOznacenie(r, 'stiahnutie'); }),
       !bolo && prepinac('Do jedálnička', p.pripnute.has(r.id), () => { if (!p.pripnute.delete(r.id)) p.pripnute.add(r.id); })),
     h('dl', {},
@@ -270,16 +276,17 @@ export function mojeEpg(zmena: Zmena): void {
     vymen(stavText, p.zdroj.nazov === NAZOV_STRANOK ? `Program sa berie sám zo stránok ${nazvyZdrojov()}: ${n} staníc, v archíve ${sklonujDni(ulozene.size)}. Raz za deň sa obnoví.${nazvyMlciacich() && ` Dnes sa nepodarilo načítať: ${nazvyMlciacich()}.`}` : p.zdroj.vlastny ? `${p.zdroj.nazov === NAZOV_MOJE ? 'Program' : 'Tvoj program'} ${p.zdroj.nazov}: zapnutých ${n} z ${spolu} staníc, ${p.vsetkyRelacie.length.toLocaleString('sk-SK')} relácií, z minulosti ${sklonujDni([...p.dniData.keys()].filter((d) => d < 0).length)}.` : `Teraz beží ukážkový program s vymyslenými stanicami (${spolu}).`);
     const k = pokrytie(p.surovy.relacie);
     vymen(udaje, p.zdroj.vlastny && p.zdroj.nazov !== NAZOV_STRANOK && k.titulov > 0 && [`Z ${k.titulov.toLocaleString('sk-SK')} filmov a seriálov má tvoj program pri ${k.zaner} % žáner, pri ${k.rok} % rok, pri ${k.krajina} % krajinu výroby a pri ${k.hodnotenie} % hodnotenie.`, k.krajina < 50 || k.hodnotenie < 50 ? ' Chýbajúce doplnia tvoje zoznamy z Histry.' : '']);
-    const q = hladanie.value.toLowerCase();
+    const q = hladkaj(hladanie.value).trim();
     const otvorene = new Map([...tabulka.querySelectorAll('details')].map((x) => [x.dataset.poradie, x.open]));
     const zamerane = document.activeElement?.id ?? '';
     const poradie = new Map(p.vsetky.map((s, i) => [s.id, i]));
     vymen(tabulka, SKUPINY.map(([por, nazov]) => {
-      const z = p.surovy.stanice.filter((s) => s.poradie === por && (!q || `${s.nazov} ${s.id} ${volby.upravy[s.id]?.nazov ?? ''}`.toLowerCase().includes(q)))
+      const z = p.surovy.stanice.filter((s) => s.poradie === por && (!q || hladkaj(`${s.nazov} ${s.id} ${volby.upravy[s.id]?.nazov ?? ''}`).includes(q)))
         .sort((a, b) => (poradie.get(a.id) ?? 1e6) - (poradie.get(b.id) ?? 1e6));
       if (!z.length) return null;
       const zapnute = z.filter((s) => !vypnuta(s.id, s.poradie)).length;
-      return h('details', { open: !!q || (otvorene.get(String(por)) ?? por === 1), 'data-poradie': por }, h('summary', {}, nazov, h('small', {}, ` ${zapnute} z ${z.length}`)),
+      return h('details', { open: !!q || (otvorene.get(String(por)) ?? por === 1), 'data-poradie': por }, h('summary', {}, nazov, h('small', {}, ` zapnuté ${zapnute} z ${z.length}`)),
+        por === 4 && h('p', { class: 'pozn' }, 'Stanice, ktoré Večernica nepozná. Zapni si tie, ktoré pozeráš.'),
         h('p', { class: 'volba' }, h('button', { class: 'odkaz', onclick: () => { z.forEach((s) => { volby.upravy[s.id] = { ...volby.upravy[s.id], vypnuta: false }; }); uprav(z[0].id, {}); kresli(); } }, 'Zapnúť všetky'),
           h('button', { class: 'odkaz', onclick: () => { z.forEach((s) => { volby.upravy[s.id] = { ...volby.upravy[s.id], vypnuta: true }; }); uprav(z[0].id, {}); kresli(); } }, 'Vypnúť všetky')),
         z.slice(0, 120).map((s) => {
@@ -365,24 +372,27 @@ export function vzhlad(pouzi: () => void): void {
   const prekresli = () => document.dispatchEvent(new Event('prekresli'));
   const skupina = (kluc: 'zaciatok' | 'meniny' | 'chcemDoHistry' | 'tema' | 'svetlo' | 'tv' | 'vyniknut' | 'pismo' | 'farby') => h('fieldset', {}, h('legend', {}, nastavenie(kluc).nazov), h('div', { class: 'volba' }, nastavenie(kluc).moznosti!.map(({ hodnota: id, nazov: n }) =>
     h('label', { class: 'prep', 'data-tema': kluc === 'tema' ? id : undefined }, h('input', { type: 'radio', name: kluc, value: id, checked: volby[kluc] === id, onchange: () => { (volby as Record<string, unknown>)[kluc] = id; uloz(); pouzi(); pouziTelevizor(); if (kluc === 'vyniknut' || kluc === 'meniny' || kluc === 'tema') prekresli(); } }), kluc === 'tema' && h('i', {}), n))));
-  const zaskrtni = (kluc: 'plagaty' | 'kresby') => h('label', { class: 'pamataj' }, h('input', { type: 'checkbox', id: kluc, checked: volby[kluc], onchange: (e: Event) => { volby[kluc] = (e.target as HTMLInputElement).checked; uloz(); prekresli(); } }), nastavenie(kluc).nazov);
+  const zaskrtni = (kluc: 'plagaty' | 'plagatyPrehlad' | 'kresby' | 'spolocneStanice' | 'spolocneTituly') => h('label', { class: 'pamataj' }, h('input', { type: 'checkbox', id: kluc, checked: volby[kluc], onchange: (e: Event) => { volby[kluc] = (e.target as HTMLInputElement).checked; uloz(); prekresli(); } }), nastavenie(kluc).nazov);
   const pozn = (kluc: string) => h('p', { class: 'pozn' }, nastavenie(kluc).popis);
   const n = okno('vzhlad', 'Nastavenia', h('h2', {}, 'Nastavenia'),
-    h('fieldset', {}, h('legend', {}, 'Odkiaľ sa berie program'), h('div', { class: 'volba' }, h('button', { class: 'tl', onclick: () => { n.close(); mojeEpg(() => document.dispatchEvent(new Event('prekresli'))); } }, aplikacia ? 'Vlastné EPG, M3U alebo Xtream Codes' : 'Vlastné EPG alebo M3U'))),
+    TEST ? testovaciRezim() : h('fieldset', {}, h('legend', {}, 'Odkiaľ sa berie program'), h('div', { class: 'volba' }, h('button', { class: 'tl', onclick: () => { n.close(); mojeEpg(() => document.dispatchEvent(new Event('prekresli'))); } }, aplikacia ? 'Vlastné EPG, M3U alebo Xtream Codes' : 'Vlastné EPG alebo M3U'))),
     skupina('zaciatok'), skupina('meniny'),
     most.pocasie && h('fieldset', {}, h('legend', {}, 'Počasie'), h('div', { class: 'volba' }, volby.miesto.nazov && h('span', {}, volby.miesto.nazov), h('button', { class: 'tl', onclick: () => { n.close(); vyberMiesto(); } }, volby.miesto.nazov ? 'Zmeniť alebo vypnúť' : 'Vybrať obec'))),
     skupina('vyniknut'),
-    pozn('vyniknut'), zaskrtni('plagaty'), zaskrtni('kresby'),
+    pozn('vyniknut'), zaskrtni('plagaty'), zaskrtni('plagatyPrehlad'), zaskrtni('kresby'),
     skupina('pismo'),
     skupina('farby'),
     skupina('tema'), skupina('svetlo'), pozn('svetlo'),
     skupina('tv'), pozn('tv'),
-    h('fieldset', {}, h('legend', {}, 'Histra'), aplikacia && pripojenieHistry(), prepinacZoznamov(() => document.dispatchEvent(new Event('prekresli'))),
+    !TEST && h('fieldset', {}, h('legend', {}, 'Histra'), aplikacia && pripojenieHistry(), prepinacZoznamov(() => document.dispatchEvent(new Event('prekresli'))),
       pozn('zoznamyHistry')),
-    aplikacia && [skupina('chcemDoHistry'), pozn('chcemDoHistry')],
-    most.vyber && h('fieldset', {}, h('legend', {}, 'Relácie na stiahnutie'), h('p', {}, 'Čo označíš na stiahnutie, uloží sa ako súbor do tohto priečinka a vezme si to odtiaľ program, ktorý relácie sťahuje.'), priecinokVyberu()),
+    aplikacia && !TEST && [skupina('chcemDoHistry'), pozn('chcemDoHistry')],
+    most.vyber && h('fieldset', {}, h('legend', {}, 'Relácie na stiahnutie'), h('p', {}, 'Čo označíš na stiahnutie, uloží sa ako súbor do tohto priečinka a vezme si to odtiaľ program, ktorý relácie sťahuje.'), priecinokVyberu(), zaskrtni('spolocneStanice'), pozn('spolocneStanice'), zaskrtni('spolocneTituly'), pozn('spolocneTituly'),
+      chybaTitulov && h('p', { class: 'pozn' }, `Stav titulov z druhého programu sa nedá prečítať. ${chybaTitulov}`)),
+    most.vymena && viacPocitacov(),
+    most.vymena && !TEST && testovaciRezim(),
     aplikacia && nastavAktualizacii(),
-    zalohaVolby(() => { n.close(); pouzi(); pouziTelevizor(); prekresli(); }),
+    !TEST && zalohaVolby(() => { n.close(); pouzi(); pouziTelevizor(); prekresli(); }),
     h('button', { class: 'tl', onclick: oProgrameOkno }, 'O programe a licenciách'));
 }
 

@@ -18,6 +18,8 @@ let pocet = NARAZ;
 interface Blok { r: Relacia; e: HTMLElement; nazov: Text; cas: Text; dalej: Text; v: Vaha; a: number; w: number }
 const stupen = (w: number) => String(HRANICE.filter((x) => w >= x).length);
 
+const zaCasom = (r: Relacia) => udaje(r).map((x) => ` · ${x}`).join('');
+
 /** Celý deň na jednej obrazovke: okolo stredu detail, ďalej prehľad. */
 export function sosovka(): HTMLElement {
   const o = okno();
@@ -78,7 +80,7 @@ export function sosovka(): HTMLElement {
     for (const r of vOkne(st.id, o)) {
       const ok = jeZhoda(r);
       if (!ok && volby.lenZhody) continue;
-      const v = vaha(r), nazov = new Text(zviaz(r.nazov)), cas = new Text(hhmm(r.od)), dalej = new Text(` · ${udaje(r).join(' · ')}`);
+      const v = vaha(r), nazov = new Text(zviaz(r.nazov)), cas = new Text(hhmm(r.od)), dalej = new Text(zaCasom(r));
       const e = h('button', {
         class: `blok v${v}${ok ? '' : ' mimo'}${jeVidene(r) ? ' videne' : ''}${r.do <= p.teraz && p.den === 0 ? ' bolo' : ''}`, 'data-relacia': r.id, 'data-druh': r.druh,
         'aria-label': popisPreCitacku(r), tabindex: -1,
@@ -104,7 +106,7 @@ export function sosovka(): HTMLElement {
     h('button', { class: 'tl', 'data-hodin': String(kolko), onclick: () => { volby.sila = kolko ? 0 : 0.78; if (kolko) volby.hodin = kolko; uloz(); poloz(); } }, n));
   const oznacTyp = () => typy.forEach((t) => t.setAttribute('aria-pressed', String(t.dataset.hodin === String(volby.sila > 0 ? 0 : hodin()))));
   const plocha = h('section', { class: 'sosovka', 'aria-label': 'Prehľad staníc v čase' },
-    h('div', { class: 'ovladanie' }, skoky, h('div', { class: 'volba', role: 'group', 'aria-label': 'Koľko času vidno naraz' }, typy)), uvod(), hlava, riadky,
+    h('div', { class: 'ovladanie' }, skoky, h('div', { class: 'volba', role: 'group', 'aria-label': 'Koľko času vidno naraz' }, typy)), volby.plagatyPrehlad && uvod(), hlava, riadky,
     stanice.length > pocet && h('button', { class: 'tl viac', onclick: (e: Event) => { pocet += NARAZ; (e.target as HTMLElement).dispatchEvent(new CustomEvent('prekresli', { bubbles: true })); } }, `Ďalšie stanice (${stanice.length - pocet})`),
     !stanice.length && prazdnyStav('V tomto dni požiadavke nič nevyhovuje. Skús iný deň alebo zruš jeden zo štítkov.'), inde());
 
@@ -133,7 +135,7 @@ export function sosovka(): HTMLElement {
       e.setAttribute('aria-label', kluc ? `Spolu ${z.length}: ${z.map((x) => popisPreCitacku(x.r)).join('; ')}` : popisPreCitacku(b.r));
       if (kluc) b.nazov.data = [...new Set(z.map((x) => zviaz(x.r.nazov)))].join(' · ');
       b.cas.data = kluc ? `${hhmm(b.r.od)} a ešte ${z.length - 1}` : hhmm(b.r.od);
-      b.dalej.data = kluc ? '' : ` · ${udaje(b.r).join(' · ')}`;
+      b.dalej.data = kluc ? '' : zaCasom(b.r);
     }
     for (let i = 1; i < z.length; i++) z[i].e.hidden = true;
   }

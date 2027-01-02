@@ -27,4 +27,4 @@ jobs:
       - run: npm run zostav
       - name: Testy v Ruste
         working-directory: 06-aplikacie/pocitac
-        run: cargo test --locked -p vecernica-zdroj
+        run: cargo test --locked -p vecernica-podpis -p vecernica-zdroj -p vecernica-vydavatel

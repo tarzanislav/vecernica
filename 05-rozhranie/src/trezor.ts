@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { Program } from '../../03-data/schema/program.ts';
-import type { NacitanyZoznam } from '../../04-jadro/index.ts';
+import type { NacitanyZoznam, ZdrojTitulov } from '../../04-jadro/index.ts';
+import { DATABAZA } from './rezim.ts';
 
 /** Program uložený iba v tomto zariadení (IndexedDB), ak to divák nevypne. Každý minulý deň je zvláštny záznam a ostáva natrvalo. */
 interface Zaznam { nazov: string; program: Program }
@@ -11,7 +12,7 @@ export interface ZoznamyDivaka { cas: number; zoznamy: MojZoznam[] }
 
 function databaza(): Promise<IDBDatabase> {
   return new Promise((ok, zle) => {
-    const z = indexedDB.open('vecernica', 1);
+    const z = indexedDB.open(DATABAZA, 1);
     z.onupgradeneeded = () => z.result.createObjectStore('epg');
     z.onsuccess = () => ok(z.result);
     z.onerror = () => zle(z.error);
@@ -52,6 +53,9 @@ export const trezor = {
   },
   nacitajDen: async (den: string) => rozbal(await urob<UlozenyDen | Zabaleny>('readonly', (s) => s.get(`den/${den}`))),
   zoznamDni: async () => ((await urob<IDBValidKey[]>('readonly', (s) => s.getAllKeys(IDBKeyRange.bound('den/', 'den/~')))) ?? []).map((k) => String(k).slice(4)),
+  /** Stav titulov z iných programov, aby sa nestratil, keď ich súbor zmizne. */
+  ulozTituly: (z: ZdrojTitulov[]) => urob('readwrite', (s) => s.put(z, 'tituly')),
+  nacitajTituly: () => urob<ZdrojTitulov[]>('readonly', (s) => s.get('tituly')),
   ulozZoznamy: (z: ZoznamyDivaka) => urob('readwrite', (s) => s.put(z, 'zoznamy')),
   nacitajZoznamy: () => urob<ZoznamyDivaka>('readonly', (s) => s.get('zoznamy')),
   zmazZoznamy: () => urob('readwrite', (s) => s.delete('zoznamy')),

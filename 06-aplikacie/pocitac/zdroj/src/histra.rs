@@ -13,7 +13,8 @@ use serde_json::{Map, Value, json};
 use crate::na_hex;
 use crate::setrnost::{Setrnost, Vysledok};
 use crate::siet::{Otazka, Siet};
-use crate::sifry::sha2::Sha256;
+use vecernica_podpis::Odtlacok as _;
+use vecernica_podpis::sha2::Sha256;
 
 pub const SERVER: &str = "histra.net";
 /// Strop na deň pre čítanie aj zápis spolu. Bežný deň si vystačí s niekoľkými; keď divák naraz

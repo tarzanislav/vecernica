@@ -10,8 +10,8 @@ const HODINA = 3_600_000;
 const NAJVIAC = 5, INDE = 8;
 
 /** Čo dnes večer stojí za pozornosť na zvolených staniciach; po pol jedenástej platí zajtrajší večer. */
-export function vyberVecera(stanice = p.stanice, najviac = NAJVIAC, okrem: Iterable<string> = []): { zaciatok: number; relacie: Relacia[] } {
-  const den = p.den === 0 && p.teraz > polnocDna(0) + 22.5 * HODINA ? 1 : p.den, zaciatok = polnocDna(den) + 19.5 * HODINA;
+export function vyberVecera(stanice = p.stanice, najviac = NAJVIAC, okrem: Iterable<string> = [], zvoleny = p.den): { zaciatok: number; relacie: Relacia[] } {
+  const den = zvoleny === 0 && p.teraz > polnocDna(0) + 22.5 * HODINA ? 1 : zvoleny, zaciatok = polnocDna(den) + 19.5 * HODINA;
   return { zaciatok, relacie: plagatyVecera(stanice.flatMap((s) => p.podlaStanice.get(s.id) ?? []), { stanice: stanice.map((s) => s.id), zaciatok, teraz: p.teraz, najviac, vaha, chcene: jeChcene, okrem }) };
 }
 
@@ -22,7 +22,7 @@ const kratko = (r: Relacia) => (r.druh === 'serial' ? ['seriál', ...udaje({ ...
 export function plagat(r: Relacia, obraz?: string, opakovanie = 0): HTMLElement {
   const n = r.nazov.length, m = minuty(r);
   return h('button', { class: `plagat${n <= 13 ? ' kratky' : n > 30 ? ' dlhy' : ''}${opakovanie ? ` opak${1 + (opakovanie - 1) % 2}` : ''}`, 'data-relacia': r.id, 'data-druh': r.druh, 'aria-label': popisPreCitacku(r) }, kresba(obraz),
-    h('span', { class: 'v' }, h('small', {}, znacka(r.druh), kratko(r).join(' · ')), h('b', {}, zviaz(r.nazov)),
+    h('span', { class: 'v' }, h('small', {}, r.druh !== 'zabava' && znacka(r.druh), kratko(r).join(' · ')), h('b', {}, zviaz(r.nazov)),
       h('small', { class: 'kde2' }, h('span', {}, `${hhmm(r.od)} ${nazovStanice(r.stanica)}`), h('span', {}, trvanie(m))),
       h('span', { class: 'dlzka', style: `--k:${Math.min(1, m / 180).toFixed(3)}` })));
 }

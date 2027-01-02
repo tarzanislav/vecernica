@@ -21,11 +21,16 @@ use windows_sys::Win32::Networking::WinHttp::{
     WinHttpAddRequestHeaders, WinHttpCloseHandle, WinHttpConnect, WinHttpOpen, WinHttpOpenRequest, WinHttpQueryHeaders,
     WinHttpReadData, WinHttpReceiveResponse, WinHttpSendRequest, WinHttpSetOption, WinHttpSetTimeouts,
 };
+use windows_sys::Win32::Security::Credentials::{
+    CRED_PERSIST_LOCAL_MACHINE, CRED_TYPE_GENERIC, CREDENTIALW, CredDeleteW, CredFree, CredReadW, CredWriteW,
+};
 use windows_sys::Win32::Security::Cryptography::{
-    CRYPT_INTEGER_BLOB, CRYPTPROTECT_UI_FORBIDDEN, CryptProtectData, CryptUnprotectData,
+    BCRYPT_AES_GCM_ALG_HANDLE, BCRYPT_AUTHENTICATED_CIPHER_MODE_INFO, BCRYPT_KEY_HANDLE, BCRYPT_USE_SYSTEM_PREFERRED_RNG,
+    BCryptDecrypt, BCryptDestroyKey, BCryptEncrypt, BCryptGenRandom, BCryptGenerateSymmetricKey, CRYPT_INTEGER_BLOB,
+    CRYPTPROTECT_UI_FORBIDDEN, CryptProtectData, CryptUnprotectData,
 };
 use windows_sys::Win32::System::Time::SystemTimeToFileTime;
-use windows_sys::core::{BOOL, w};
+use windows_sys::core::BOOL;
 
 use crate::siet::{Adresa, Chyba, Odpoved, Otazka, PREDSTAVENIE, Siet};
 use crate::trezor::Trezor;
@@ -117,9 +122,8 @@ pub struct SietWindows;
 
 impl SietWindows {
     /// Pošle otázku a odpoveď prečíta po kúskoch. `kus` smie čítanie zastaviť chybou.
-    /// S telom je to POST, bez neho GET.
-    fn spoj(ciel: &Ciel, o: &Otazka<'_>, telo: Option<&[u8]>, kus: &mut dyn FnMut(u16, &[u8]) -> Result<(), Chyba>) -> Result<Odpoved, Chyba> {
-        let (server, cesta, meno) = (siroke(o.server), siroke(o.cesta), siroke(PREDSTAVENIE));
+    fn spoj(ciel: &Ciel, o: &Otazka<'_>, (metoda, telo): (&str, &[u8]), kus: &mut dyn FnMut(u16, &[u8]) -> Result<(), Chyba>) -> Result<Odpoved, Chyba> {
+        let (server, cesta, meno, metoda) = (siroke(o.server), siroke(o.cesta), siroke(PREDSTAVENIE), siroke(metoda));
         // SAFETY: názov je ukončený nulou; server proxy určia Windows, preto sú ukazovatele nulové.
         let relacia = Spojenie::nove(unsafe {
             WinHttpOpen(meno.as_ptr(), WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, null(), null(), 0)
@@ -128,12 +132,11 @@ impl SietWindows {
         over(unsafe { WinHttpSetTimeouts(relacia.0, CAKANIE, CAKANIE, CAKANIE, ciel.cakanie) })?;
         // SAFETY: spojenie je otvorené a `server` je ukončený nulou.
         let host = Spojenie::nove(unsafe { WinHttpConnect(relacia.0, server.as_ptr(), ciel.port, 0) })?;
-        // SAFETY: spojenie je otvorené a `cesta` ukončená nulou; nulové ukazovatele znamenajú bežnú
+        // SAFETY: spojenie je otvorené, `metoda` aj `cesta` sú ukončené nulou; nulové ukazovatele znamenajú bežnú
         // verziu HTTP, žiadnu predošlú stránku a akýkoľvek druh obsahu.
         let p = Spojenie::nove(unsafe {
             let ako = if ciel.sifrovane { WINHTTP_FLAG_SECURE } else { 0 };
-            let metoda = if telo.is_some() { w!("POST") } else { w!("GET") };
-            WinHttpOpenRequest(host.0, metoda, cesta.as_ptr(), null(), null(), null(), ako)
+            WinHttpOpenRequest(host.0, metoda.as_ptr(), cesta.as_ptr(), null(), null(), null(), ako)
         })?;
         p.nastav(
             WINHTTP_OPTION_REDIRECT_POLICY,
@@ -148,7 +151,6 @@ impl SietWindows {
             // SAFETY: požiadavka je otvorená a riadok je ukončený nulou, na to ukazuje dĺžka −1.
             over(unsafe { WinHttpAddRequestHeaders(p.0, riadok.as_ptr(), u32::MAX, WINHTTP_ADDREQ_FLAG_ADD) })?;
         }
-        let telo = telo.unwrap_or_default();
         let dlzka = u32::try_from(telo.len()).map_err(|_| Chyba::Privelka)?;
         // SAFETY: požiadavka je otvorená, ďalšie hlavičky nemá a `telo` má uvedenú dĺžku až do konca
         // spojenia; Windows ho iba čítajú.
@@ -170,7 +172,7 @@ impl SietWindows {
     }
 
     /// Celá odpoveď, najviac taká veľká a najviac tak dlho, ako smie byť.
-    fn cela(otazka: &Otazka<'_>, posli: Option<&[u8]>) -> Result<Odpoved, Chyba> {
+    fn cela(otazka: &Otazka<'_>, posli: (&str, &[u8])) -> Result<Odpoved, Chyba> {
         let (mut telo, zaciatok) = (Vec::new(), Instant::now());
         let o = Self::spoj(&BEZNY, otazka, posli, &mut |_, kus| {
             if telo.len() + kus.len() > otazka.najviac {
@@ -188,11 +190,15 @@ impl SietWindows {
 
 impl Siet for SietWindows {
     fn opytaj(&self, otazka: &Otazka<'_>) -> Result<Odpoved, Chyba> {
-        Self::cela(otazka, None)
+        Self::cela(otazka, ("GET", &[]))
     }
 
     fn posli(&self, otazka: &Otazka<'_>, telo: &[u8]) -> Result<Odpoved, Chyba> {
-        Self::cela(otazka, Some(telo))
+        Self::cela(otazka, ("POST", telo))
+    }
+
+    fn volaj(&self, metoda: &str, otazka: &Otazka<'_>, telo: &[u8]) -> Result<Odpoved, Chyba> {
+        Self::cela(otazka, (metoda, telo))
     }
 
     fn stiahni(
@@ -205,7 +211,7 @@ impl Siet for SietWindows {
     ) -> Result<(), Chyba> {
         let mut spolu = 0;
         let otazka = Otazka { server, cesta, hlavicky: &[], najviac: 0, presmerovanie: true };
-        let o = Self::spoj(&BEZNY, &otazka, None, &mut |stav, kus| {
+        let o = Self::spoj(&BEZNY, &otazka, ("GET", &[]), &mut |stav, kus| {
             if stav != 200 {
                 return Ok(());
             }
@@ -229,7 +235,7 @@ impl Siet for SietWindows {
         let hlavicky: Vec<_> = etag.map(|e| ("If-None-Match", e)).into_iter().collect();
         let otazka = Otazka { server: &a.server, cesta: &a.cesta, hlavicky: &hlavicky, najviac: 0, presmerovanie: true };
         let mut spolu = 0;
-        Self::spoj(&Ciel { sifrovane: a.sifrovane, port: a.port, cakanie: CAKANIE_VLASTNE }, &otazka, None, &mut |stav, kus| {
+        Self::spoj(&Ciel { sifrovane: a.sifrovane, port: a.port, cakanie: CAKANIE_VLASTNE }, &otazka, ("GET", &[]), &mut |stav, kus| {
             spolu += kus.len() as u64;
             if spolu > najviac {
                 return Err(Chyba::Privelka);
@@ -297,6 +303,112 @@ impl Trezor for TrezorWindows {
         }
         dpapi(zamknute, volaj)
     }
+
+    fn nahoda(&self, miesto: &mut [u8]) -> bool {
+        // SAFETY: miesto má uvedenú dĺžku a patrí iba nám; systémový zdroj nepotrebuje vlastný algoritmus.
+        u32::try_from(miesto.len()).is_ok_and(|n| unsafe { BCryptGenRandom(null_mut(), miesto.as_mut_ptr(), n, BCRYPT_USE_SYSTEM_PREFERRED_RNG) } == 0)
+    }
+
+    fn zasifruj(&self, kluc: &[u8; 32], nonce: &[u8; 12], overovane: &[u8], cisty: &[u8]) -> Option<Vec<u8>> {
+        let mut znacka = [0; ZNACKA];
+        let mut von = Kluc::novy(kluc)?.gcm(nonce, overovane, &mut znacka, cisty, true)?;
+        von.extend_from_slice(&znacka);
+        Some(von)
+    }
+
+    fn desifruj(&self, kluc: &[u8; 32], nonce: &[u8; 12], overovane: &[u8], sifra: &[u8]) -> Option<Vec<u8>> {
+        let (telo, znacka) = sifra.split_at_checked(sifra.len().checked_sub(ZNACKA)?)?;
+        let mut znacka: [u8; ZNACKA] = znacka.try_into().ok()?;
+        Kluc::novy(kluc)?.gcm(nonce, overovane, &mut znacka, telo, false)
+    }
+
+    fn spolocna(&self, nazov: &str) -> Option<String> {
+        precitaj_udaj(nazov)
+    }
+
+    fn nechaj_spolocnu(&self, nazov: &str, pozvanka: Option<&str>) -> bool {
+        zapis_udaj(nazov, pozvanka)
+    }
+}
+
+/// Dĺžka značky AES-GCM.
+const ZNACKA: usize = 16;
+
+/// Kľúč AES-256 v šifrách systému (CNG); zahodí sa sám.
+struct Kluc(BCRYPT_KEY_HANDLE);
+
+impl Drop for Kluc {
+    fn drop(&mut self) {
+        // SAFETY: kľúč vytvoril systém, patrí iba nám a zahodí sa raz.
+        unsafe { BCryptDestroyKey(self.0) };
+    }
+}
+
+impl Kluc {
+    fn novy(kluc: &[u8; 32]) -> Option<Self> {
+        let mut k = null_mut();
+        // SAFETY: kľúč má uvedenú dĺžku a iba sa číta; miesto na objekt si systém pridelí sám.
+        let stav = unsafe { BCryptGenerateSymmetricKey(BCRYPT_AES_GCM_ALG_HANDLE, &raw mut k, null_mut(), 0, kluc.as_ptr(), 32, 0) };
+        (stav == 0).then_some(Self(k))
+    }
+
+    /// Zašifruje a doplní značku, alebo rozšifruje, len ak značka sedí.
+    fn gcm(&self, nonce: &[u8; 12], overovane: &[u8], znacka: &mut [u8; ZNACKA], dnu: &[u8], sifruj: bool) -> Option<Vec<u8>> {
+        let (n, mut hotovo) = (u32::try_from(dnu.len()).ok()?, 0);
+        let mut von = vec![0; dnu.len()];
+        let udaje = BCRYPT_AUTHENTICATED_CIPHER_MODE_INFO {
+            cbSize: size_of::<BCRYPT_AUTHENTICATED_CIPHER_MODE_INFO>() as u32,
+            dwInfoVersion: 1,
+            pbNonce: nonce.as_ptr().cast_mut(),
+            cbNonce: 12,
+            pbAuthData: overovane.as_ptr().cast_mut(),
+            cbAuthData: u32::try_from(overovane.len()).ok()?,
+            pbTag: znacka.as_mut_ptr(),
+            cbTag: ZNACKA as u32,
+            ..Default::default()
+        };
+        let f = if sifruj { BCryptEncrypt } else { BCryptDecrypt };
+        // SAFETY: všetky miesta majú uvedenú dĺžku a prežijú volanie; do nonce ani overovaných údajov sa nepíše,
+        // do značky iba pri šifrovaní.
+        let stav = unsafe { f(self.0, dnu.as_ptr(), n, (&raw const udaje).cast(), null_mut(), 0, von.as_mut_ptr(), n, &raw mut hotovo, 0) };
+        (stav == 0 && hotovo == n).then_some(von)
+    }
+}
+
+/// Viac Windows do jedného údaja neuložia.
+const NAJVIAC_UDAJ: usize = 2560;
+
+fn precitaj_udaj(nazov: &str) -> Option<String> {
+    let mut c: *mut CREDENTIALW = null_mut();
+    // SAFETY: názov je ukončený nulou a `c` je miesto na výsledok.
+    if unsafe { CredReadW(siroke(nazov).as_ptr(), CRED_TYPE_GENERIC, 0, &raw mut c) } == 0 || c.is_null() {
+        return None;
+    }
+    // SAFETY: Windows vrátili platný údaj s uvedenou dĺžkou; skopíruje sa a raz uvoľní.
+    unsafe {
+        let (kde, n) = ((*c).CredentialBlob, (*c).CredentialBlobSize as usize);
+        let text = if kde.is_null() { Vec::new() } else { std::slice::from_raw_parts(kde, n).to_vec() };
+        CredFree(c.cast());
+        String::from_utf8(text).ok()
+    }
+}
+
+fn zapis_udaj(nazov: &str, text: Option<&str>) -> bool {
+    let mut meno = siroke(nazov);
+    let Some(text) = text.filter(|t| t.len() <= NAJVIAC_UDAJ) else {
+        // SAFETY: názov je ukončený nulou.
+        return unsafe { CredDeleteW(meno.as_ptr(), CRED_TYPE_GENERIC, 0) } != 0;
+    };
+    let c = CREDENTIALW {
+        Type: CRED_TYPE_GENERIC,
+        TargetName: meno.as_mut_ptr(),
+        CredentialBlobSize: text.len() as u32,
+        CredentialBlob: text.as_ptr().cast_mut(),
+        Persist: CRED_PERSIST_LOCAL_MACHINE,
+        ..Default::default()
+    };
+    // SAFETY: Windows údaj iba čítajú; názov aj text prežijú volanie a dĺžka textu sedí.
+    unsafe { CredWriteW(&raw const c, 0) != 0 }
 }
 
 #[cfg(test)]
@@ -310,6 +422,71 @@ mod skusky {
         assert!(!zamknute.windows(5).any(|w| w == b"tajny"));
         assert_eq!(t.odomkni(&zamknute).unwrap(), b"tajny-token");
         assert!(t.odomkni(b"nezmysel").is_err());
+    }
+
+    /// Prenos medzi počítačmi potrebuje aj PUT a DELETE; server beží priamo v skúške.
+    #[test]
+    fn dalsie_metody() {
+        use std::io::Read;
+        let server = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = server.local_addr().unwrap().port();
+        let beh = std::thread::spawn(move || {
+            let mut otazky = Vec::new();
+            for _ in 0..3 {
+                let (mut s, _) = server.accept().unwrap();
+                s.set_read_timeout(Some(Duration::from_millis(700))).unwrap();
+                let (mut b, mut spolu) = ([0_u8; 65_536], Vec::new());
+                while let Ok(n) = s.read(&mut b) {
+                    spolu.extend_from_slice(&b[..n]);
+                    if n == 0 || spolu.ends_with(b"OBAL") || !spolu.starts_with(b"PUT") {
+                        break;
+                    }
+                }
+                otazky.push(String::from_utf8(spolu).unwrap());
+                s.write_all(b"HTTP/1.1 503 Porucha\r\nRetry-After: 1\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{}").unwrap();
+            }
+            otazky
+        });
+        let ciel = Ciel { sifrovane: false, port, cakanie: CAKANIE };
+        let telo = "x".repeat(130_000) + "OBAL";
+        for (metoda, telo) in [("PUT", telo.as_bytes()), ("DELETE", &[][..]), ("POST", &[][..])] {
+            let otazka = Otazka { server: "127.0.0.1", cesta: "/zaznam/a", hlavicky: &[("Poradie", "7")], najviac: 10, presmerovanie: false };
+            let o = SietWindows::spoj(&ciel, &otazka, (metoda, telo), &mut |_, _| Ok(())).unwrap();
+            assert_eq!((o.stav, o.cakaj), (503, Some(Duration::from_secs(1))));
+        }
+        let otazky = beh.join().unwrap();
+        for (o, zaciatok) in otazky.iter().zip(["PUT /zaznam/a HTTP/1.1\r\n", "DELETE /zaznam/a HTTP/1.1\r\n", "POST /zaznam/a HTTP/1.1\r\n"]) {
+            assert!(o.starts_with(zaciatok) && o.contains("Poradie: 7\r\n") && (o.contains("Content-Length: ") || zaciatok.starts_with("DELETE")), "{}", &o[..o.len().min(400)]);
+        }
+        assert!(otazky[0].ends_with("OBAL"));
+    }
+
+    /// Šifry systému musia dať to isté ako nezávislý kód, ktorý prešiel vzormi.
+    #[test]
+    fn sifry_systemu() {
+        use crate::vymena::skusky::Skusobny;
+        let (t, s) = (TrezorWindows, Skusobny::novy(1));
+        let (mut a, mut b) = ([0; 32], [0; 32]);
+        assert!(t.nahoda(&mut a) && t.nahoda(&mut b) && a != b);
+        for n in [1, 16, 4096, 94_208] {
+            let text: Vec<u8> = (0..n).map(|i: usize| (i % 251) as u8).collect();
+            let sifra = t.zasifruj(&a, &[7; 12], b"overene", &text).unwrap();
+            assert!(n > 4096 || sifra == s.zasifruj(&a, &[7; 12], b"overene", &text).unwrap());
+            assert_eq!(t.desifruj(&a, &[7; 12], b"overene", &sifra).unwrap(), text);
+            assert!(t.desifruj(&a, &[7; 12], b"ine", &sifra).is_none() && t.desifruj(&b, &[7; 12], b"overene", &sifra).is_none());
+            assert!(t.desifruj(&a, &[7; 12], b"overene", &sifra[..sifra.len() - 1]).is_none());
+        }
+        assert!(t.desifruj(&a, &[7; 12], b"", b"kratke").is_none());
+    }
+
+    #[test]
+    fn spolocny_udaj() {
+        let nazov = format!("vymena/skuska/{}", std::process::id());
+        assert_eq!(precitaj_udaj(&nazov), None);
+        assert!(zapis_udaj(&nazov, Some("https://a.invalid ČÍSLO")));
+        assert_eq!(precitaj_udaj(&nazov).as_deref(), Some("https://a.invalid ČÍSLO"));
+        assert!(zapis_udaj(&nazov, None) && !zapis_udaj(&nazov, None));
+        assert_eq!(precitaj_udaj(&nazov), None);
     }
 
     #[test]
@@ -364,7 +541,7 @@ mod skusky {
         });
         let telo = br#"{"movie":{"tmdb":603}}"#;
         let o = Otazka { server: "127.0.0.1", cesta: "/api/v1/lists/7/items", hlavicky: &[("Content-Type", "application/json")], najviac: 10, presmerovanie: false };
-        let v = SietWindows::spoj(&Ciel { sifrovane: false, port, cakanie: CAKANIE }, &o, Some(telo), &mut |_, _| Ok(())).unwrap();
+        let v = SietWindows::spoj(&Ciel { sifrovane: false, port, cakanie: CAKANIE }, &o, ("POST", telo), &mut |_, _| Ok(())).unwrap();
         assert_eq!(v.stav, 201);
         let prislo = beh.join().unwrap();
         assert!(prislo.starts_with("POST /api/v1/lists/7/items HTTP/1.1"), "{prislo}");

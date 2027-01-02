@@ -76,6 +76,35 @@ for (const [veta, caka] of Object.entries({
   'minulý piatok film': 'minulý piatok | Film', '5. 12. večer': '5. 12. | Večer', 'film 24.12.2026': 'Film | 24. 12.',
 })) test(`veta: ${veta}`, () => assert.equal(rozober(veta, STANICE, { nazvy: NAZVY, teraz: new Date(2026, 11, 26).getTime() }).stitky.map((s) => s.popis).join(' | '), caka));
 
+// Stanice s trvalým označením: ich ďalšie názvy sa berú z katalógu.
+const ZNAME: Stanica[] = ([['sk.jednotka', 'Jednotka'], ['sk.markiza', 'Markíza'], ['sk.markizadoma', 'Markíza Doma'], ['sk.markizadajto', 'Markíza Dajto'], ['sk.joj', 'JOJ'], ['sk.jojko', 'JOJKO'], ['sk.joj24', 'JOJ 24'], ['sk.tvlux', 'TV Lux'], ['sk.stvrsport', 'STVR Šport'],
+  ['cz.ct1', 'ČT1'], ['cz.ct24', 'ČT24'], ['cz.tvbarrandov', 'TV Barrandov']] as const).map(([idStanice, nazov], i) => ({ id: String(i), nazov, idStanice, poradie: 1 }));
+for (const [veta, caka] of Object.entries({
+  'dnes nič strašidelné': 'Dnes | bez: Horor', 'nič s vraždou': 'bez: „vraždou“', 'dnes nic strasidelneho': 'Dnes | bez: Horor', 'nič pre deti': 'bez: Pre deti',
+  'film na 2 hodiny': 'Film | okolo 2 h', 'niečo na 90 minút': 'okolo 90 min', 'film na hodinu': 'Film | okolo 1 h', 'dvojhodinový film': 'okolo 2 h | Film', 'film 90 minút': 'Film | okolo 90 min', 'film pred 2 hodinami': 'Film | pred 120 min',
+  'film do 22 hodiny': 'Film | skončí do 22:00', 'film o 8 hodine': 'Film | okolo 20:00', 'film o 20. hodine': 'Film | okolo 20:00', 'film od 4 hodiny poobede': 'Film | od 16:00', 'film o 2 hodiny': 'Film | o 120 min',
+  'film na Doma': 'Film | Markíza Doma', 'film na Dajto': 'Film | Markíza Dajto', 'film Dajto': 'Film | Markíza Dajto', 'film okrem Dajta': 'Film | bez: Markíza Dajto', 'film na Barrandove': 'Film | TV Barrandov', 'film na Televízii Lux': 'Film | TV Lux', 'na stanici Doma': 'Markíza Doma',
+  'film na čt 1': 'Film | ČT1', 'na ČT 24': 'ČT24', 'joj24': 'JOJ 24', 'na STV 1': 'Jednotka', 'film na Jojke': 'Film | JOJ', 'film na Jojku': 'Film | JOJKO', 'krimi na Doma, Dajto alebo Jojke': 'Krimi | Markíza Doma | Markíza Dajto | JOJ',
+  'film doma': 'Film | „doma“', 'niečo na šport': 'Šport', 'na Šport': 'STVR Šport',
+  'film okolo ôsmej': 'Film | okolo 20:00', 'film okolo 20:15': 'Film | okolo 20:15', 'krimi okolo polnoci': 'Krimi | okolo polnoci', 'film pre celú rodinu': 'Film | Pre celú rodinu',
+  'starý film': 'staré, do roku 1990 | Film', 'starý český film': 'staré, do roku 1990 | Česká výroba | Film', 'nový slovenský film': 'od roku 2024 | Slovenská výroba | Film', 'žiadne staré filmy': 'bez: staré, do roku 1990 | Film',
+  'čiernobiely film': 'asi čiernobiele, do roku 1965 | Film', 'film v pôvodnom znení': 'Film | V pôvodnom znení',
+  'Nie je čas zomrieť': '„Nie je čas zomrieť“', 'bez viny večer': '„bez viny“ | Večer',
+})) test(`veta: ${veta}`, () => assert.equal(rozober(veta, ZNAME, { nazvy: new Set(['nie je cas zomriet', 'bez viny']), teraz: new Date(2026, 11, 26).getTime() }).stitky.map((s) => s.popis).join(' | '), caka));
+
+test('čo sa nedá použiť, sa nestratí potichu', () => {
+  const v = (t: string) => rozober(t, ZNAME).nevyuzite.map((x) => x.slovo);
+  assert.deepEqual([v('film 2'), v('dnes nič'), v('Nič dnes'), v('hodnotenie krimi')], [['2'], ['nič'], ['Nič'], ['hodnotenie']]);
+  for (const t of ['film na 2 hodiny', 'film o 20. hodine', 'čo ide dnes večer na Markíze', 'krimi nad 8 bodov', 'dnes nič strašidelné']) assert.deepEqual(v(t), [], t);
+  const { nevyuzite: [x] } = rozober('film 2');
+  assert.equal('film 2'.slice(x.od, x.do), '2');
+});
+
+test('pôvodné znenie: z údajov stanice aj z opisu', () => {
+  const f = rozober('v pôvodnom znení').filter, k = kon(D(26, 18));
+  assert.ok(vyhovuje(rel({ povodneZnenie: true }), f, k) && vyhovuje(rel({ opis: 'Film v pôvodnom znení s titulkami.' }), f, k) && !vyhovuje(rel({ titulky: true }), f, k));
+});
+
 test('zrušenie štítku zo záporného zoznamu nezmení význam ostatných', () => {
   const v = (t: string, i: number) => bezStitku(t, rozober(t).stitky[i]);
   assert.equal(v('bez hororu a krimi', 0), 'bez krimi');

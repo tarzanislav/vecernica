@@ -1,0 +1,16 @@
+[package]
+name = "vecernica-podpis"
+description = "Večernica: dvojitý podpis vydaní, ECDSA P-384 a SLH-DSA-SHA2-128s"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+
+[lints]
+workspace = true

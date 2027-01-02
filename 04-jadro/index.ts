@@ -3,6 +3,12 @@
  * Verejný vstup jadra. Iné projekty používajú iba to, čo je tu; zvyšok sa
  * môže meniť. Jadro nemá závislosti, nepotrebuje obrazovku, sieť ani súbory.
  */
+/**
+ * Verzia tohto vstupu. `verzia` stúpne, keď niečo zmizne alebo zmení význam,
+ * `doplnok`, keď niečo pribudne. Zoznam zmien je v 04-jadro/ZMENY.md.
+ */
+export const ROZHRANIE_JADRA = { verzia: 1, doplnok: 1 } as const;
+
 export type { Druh, Poradie, Program, Relacia, Stanica, Titul } from '../03-data/schema/program.ts';
 
 // prípojky, spojenie zdrojov, neutrálny formát
@@ -14,7 +20,7 @@ export type { Polozka, ZdrojStranok } from './src/zdroje/stranky.ts';
 // stanice
 export type { StanicaM3u } from './src/program/m3u.ts';
 export { adresaProgramuM3u, adresaXtream, citajM3u, stanicePodlaM3u } from './src/program/m3u.ts';
-export { jeIdStanice, kratkeNazvy, pripravKatalog, rovnakaStanica, rozpoznajStanicu, zaradStanicu, zoradStanice } from './src/program/stanice.ts';
+export { jeIdStanice, dalsieNazvy, kratkeNazvy, pripravKatalog, rovnakaStanica, rozpoznajStanicu, zaradStanicu, zoradStanice } from './src/program/stanice.ts';
 export type { HladanaStanica, Katalog, RozpoznanaStanica, ZaznamStanice } from './src/program/stanice.ts';
 export { NAZVY_SKUPIN, skupinyStanice } from './src/program/skupiny.ts';
 export type { Skupina } from './src/program/skupiny.ts';
@@ -23,7 +29,7 @@ export type { Skupina } from './src/program/skupiny.ts';
 export { casDna, dniPoziadavky, jeVMnozine, klucCasti, klucTitulu, posunDni, prazdnyFilter, sito, vyhovuje } from './src/hladanie/filter.ts';
 export type { Filter, Kontext, Priznak } from './src/hladanie/filter.ts';
 export { bezStitku, rozober } from './src/hladanie/veta.ts';
-export type { Rozbor, Stitok } from './src/hladanie/veta.ts';
+export type { Nevyuzite, Rozbor, Stitok } from './src/hladanie/veta.ts';
 
 // témy, krajina výroby, archív
 export { forma, jeUmeleckaStanica, PODTEMY, TEMY, temyRelacie } from './src/program/temy.ts';
@@ -31,6 +37,15 @@ export type { Forma, Tema } from './src/program/temy.ts';
 export { bezPodtitulu, zviaz } from './src/program/sadzba.ts';
 export { dohladaj, citajVyber, FORMAT_VYBERU, najviacNaraz, VERZIA_VYBERU, zapisVyber, zlozVyber } from './src/program/vyber.ts';
 export type { Epizoda, Vybrana } from './src/program/vyber.ts';
+export { citajStavRelacii, FORMAT_STAVU, klucStavu, popisStavu, VERZIA_STAVU } from './src/program/stavRelacii.ts';
+export type { StavRelacie, StavStahovania } from './src/program/stavRelacii.ts';
+export { casZmeny, citajMojeStanice, FORMAT_STANIC, ktoreStanicePlatia, preusporiadaj, priradMojeStanice, rovnakeStanice, spojMojeStanice, VERZIA_STANIC, zapisMojeStanice } from './src/program/mojeStanice.ts';
+export type { MojaStanica, MojeStanice } from './src/program/mojeStanice.ts';
+export { citajStavTitulov, FORMAT_TITULOV, indexStavov, jeZariadenie, najdiStav, spojTituly, titulRelacie, VERZIA_TITULOV, zapisStavTitulov } from './src/program/stavTitulov.ts';
+export type { IndexStavov, Rozpozerane, SpojenyTitul, StavAno, StavTitulu, SuborTitulov, Titulok, ZdrojTitulov } from './src/program/stavTitulov.ts';
+export { citajOdporucania, dovodOdporucania, FORMAT_ODPORUCANI, VERZIA_ODPORUCANI, zapisOdporucania } from './src/program/odporucania.ts';
+export { chybajuceStavy, davkyTitulov, mojeStanicePreWeb, prevzatyZoznam, stanicaPreWeb, zosuladStanice } from './src/program/preWeb.ts';
+export type { Navrhnuta, Odporucana, Odporucania, PrecoKod, Zostava } from './src/program/odporucania.ts';
 export { strety, zmenyProgramu } from './src/program/zmeny.ts';
 export type { Stret, ZmenaProgramu } from './src/program/zmeny.ts';
 export { vahaRelacie, vahyDna } from './src/program/vaha.ts';

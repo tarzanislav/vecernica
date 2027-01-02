@@ -4,6 +4,8 @@ import { kmen, prazdnyFilter } from './filter.ts';
 import type { Filter, Priznak } from './filter.ts';
 import { DRUHY, ZANRE } from './slovnik.ts';
 import { hladkaj } from './text.ts';
+import { dalsieNazvy } from '../program/stanice.ts';
+import type { Katalog } from '../program/stanice.ts';
 
 /**
  * Požiadavka napísaná bežnou vetou po slovensky alebo po česky:
@@ -14,18 +16,24 @@ import { hladkaj } from './text.ts';
  */
 /** den = štítok menuje deň alebo dátum */
 export interface Stitok { popis: string; od: number; do: number; den?: true }
-export interface Rozbor { filter: Filter; stitky: Stitok[]; prazdny: boolean }
+/** Slovo s významom, ktoré sa použiť nedalo; divák to má vidieť, nie zistiť z výsledku. */
+export interface Nevyuzite { slovo: string; od: number; do: number }
+export interface Rozbor { filter: Filter; stitky: Stitok[]; nevyuzite: Nevyuzite[]; prazdny: boolean }
 export interface Pomoc {
   /** názvy relácií v programe (cez hladkaj); viacslovný názov má prednosť pred významom slov */
   nazvy?: Set<string>;
   teraz?: number;
+  /** odkiaľ sa berú ďalšie názvy staníc; bez neho katalóg jadra */
+  katalog?: Katalog;
 }
 
 const VYPLN = '\u0001';
 const PRAZDNE = new Set(('a aj alebo ale ani by ci co com cez chcem daj do i ide idu ist iny ine je ako nez kde kto len ma mam mi na nejake nejaky nejaka nejaku nebo nech nieco neco ' +
   'niekde o od po pozriet pozeranie pre prosim program programe pusti relacia relacie rok roku rokov hodin hodiny hodinu minut s so si su sa tam to u ukaz uz v ve vo vidiet z ze zo za ' +
   'ktory ktora ktore zacina zacinaju konci davaju davaji dava bezi stanici stanica stanice stanic kanal kanali este jeste jsem som ' +
-  'zaner zanru hodnotenie hodnotenim hodnoteny hodnotene hodnoceny body bodov bodmi imdb tmdb csfd televizii tv tele beziace vysielane bude budu iba dnes neskoro').split(' '));
+  'zaner zanru hodnotenie hodnotenim hodnoteny hodnotene hodnoceny body bodov bodmi imdb tmdb csfd televizii tv tele beziace vysielane bude budu iba dnes neskoro nic asi zhruba priblizne cca').split(' '));
+/** Z vynechaných slov tie, ktoré niečo znamenajú. Keď ostanú samy, povieme to. */
+const VYZNAMOVE = new Set('rok roku rokov hodin hodiny hodinu hodine minut hodnotenie hodnotenim hodnoteny hodnotene hodnoceny body bodov bodmi zaner zanru dnes neskoro nic'.split(' '));
 
 const PRIZNAKY: { id: Priznak; popis: string; vzor: RegExp; opak?: boolean }[] = [
   { id: 'nevidene', popis: 'Nevidené', vzor: /\b(co (?:som|jsem) (?:este |jeste )?nevidel\w*|nevidel\w*|neviden\w*)\b/g },
@@ -33,6 +41,7 @@ const PRIZNAKY: { id: Priznak; popis: string; vzor: RegExp; opak?: boolean }[] =
   { id: 'nevidene', popis: 'Už videné', opak: true, vzor: /\b(?:co (?:som|jsem) )?(?:uz )?(?:viden[eay]\w*|videl\w*)\b/g },
   { id: 'premiera', popis: 'Premiéra', vzor: /\b(premier\w*|novink\w*)\b/g },
   { id: 'nazivo', popis: 'Naživo', vzor: /\b(nazivo|na zivo|zive|zivy prenos|live|priamy prenos|primy prenos)\b/g },
+  { id: 'povodne', popis: 'V pôvodnom znení', vzor: /\b(?:v |ve |s )?(?:povodn\w*|puvodni\w*|originaln\w*) znen\w*\b|\bv originali?[elu]?\b/g },
   { id: 'titulky', popis: 'S titulkami', vzor: /\b(titulk\w*)\b/g },
   { id: 'audiokomentar', popis: 'S audiokomentárom', vzor: /\b(audiokoment\w*|pre nevidiacich)\b/g },
   { id: 'oblubene', popis: 'Obľúbené stanice', vzor: /\b(oblubene( stanice)?|moje stanice)\b/g },
@@ -85,6 +94,8 @@ const pis = (min: number) => `${Math.floor(min / 60) % 24}:${String(min % 60).pa
 const desatinne = (n: number) => n.toLocaleString('sk-SK');
 const doVzoru = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+/** „na televízii X“, „na kanáli X“ */
+const DRUHOVE = '(?:(?:tv|televiz\\p{L}*|stanic\\p{L}*|kanal\\p{L}*|program\\p{L}*) )?';
 /** Vzor názvu stanice aj s pádovými koncovkami. Stavia sa raz, nie pri každom písmene. */
 const VZORY_STANIC = new Map<string, { presny: RegExp; sklonovany: RegExp; vZozname: RegExp }>();
 function vzoryStanice(meno: string) {
@@ -92,22 +103,30 @@ function vzoryStanice(meno: string) {
   if (!v) {
     const tvary = sklonovane(meno);
     v = {
-      presny: new RegExp(`(?<![\\p{L}\\d])(?:(?:na|z|zo) )?${doVzoru(meno)}(?![\\p{L}\\d])`, 'gu'),
-      sklonovany: new RegExp(`(?<![\\p{L}\\d])(?:na|okrem|krome) ${tvary}(?![\\p{L}\\d])`, 'gu'),
+      presny: new RegExp(`(?<![\\p{L}\\d])((?:na|z|zo) )?(${spoj(meno.split(' ').map(sCislom))})(?![\\p{L}\\d])`, 'gu'),
+      sklonovany: new RegExp(`(?<![\\p{L}\\d])((?:na|okrem|krome) ${DRUHOVE})(${tvary})(?![\\p{L}\\d])`, 'gu'),
       vZozname: new RegExp(`(?<![\\p{L}\\d])(?:na )?${tvary}(?![\\p{L}\\d])`, 'gu'),
     };
-    if (VZORY_STANIC.size > 2000) VZORY_STANIC.clear();
+    if (VZORY_STANIC.size > 3000) VZORY_STANIC.clear();
     VZORY_STANIC.set(meno, v);
   }
   return v;
 }
+/** Medzera pred číslom nerozhoduje: „čt 1“ je ČT1, „joj24“ je JOJ 24. */
+const spoj = (slova: string[]) => slova.reduce((a, b) => a + (/^\d/.test(b) ? ' *' : ' +') + b);
+const sCislom = (slovo: string) => doVzoru(slovo).replace(/([a-z])(?=\d)/g, '$1 ?');
 function sklonovane(meno: string): string {
-  return meno.split(' ').map((s) => {
+  return spoj(meno.split(' ').map((s) => {
     if (s.length === 3 && /^[a-z]+$/.test(s)) return `${s}(?:k(?:a|e|y|u|ou))?`; // JOJ → na Jojke
-    if (s.length < 4 || /\d/.test(s)) return doVzoru(s);
-    return /[aeiouy]$/.test(s) ? `${doVzoru(s.slice(0, -1))}(?:[aeiouy]|ou|om|ej|eho|ej)` : `${doVzoru(s)}(?:om|[aeiuy])?`;
-  }).join(' +');
+    if (s.length < 4 || /\d/.test(s)) return sCislom(s);
+    const zaklad = doVzoru(s.slice(0, -1));
+    // Jojko → na Jojku, „na Jojke“ je od slova Jojka; kino → na kine
+    if (s.endsWith('ko')) return `${zaklad}(?:[oau]|om)`;
+    return /[aeiouy]$/.test(s) ? `${zaklad}(?:[aeiouy]|ou|om|ej|eho|ej)` : `${doVzoru(s)}(?:om|[aeiuy])?`;
+  }));
 }
+
+const menoStanice = (nazov: string) => hladkaj(nazov).trim().replace(/\s+/g, ' ');
 
 export function rozober(text: string, stanice: Stanica[] = [], pomoc: Pomoc = {}): Rozbor {
   text = text.normalize('NFC'); // pozície štítkov platia pre text v tomto tvare
@@ -121,9 +140,10 @@ export function rozober(text: string, stanice: Stanica[] = [], pomoc: Pomoc = {}
   const SPOJKA = '(?:a|ani|alebo|nebo|ci)';
   const zapory: { od: number; do: number; slova: number }[] = [];
   for (const m of povodny.matchAll(new RegExp(
-    `(?<![\\p{L}\\d])(?:bez|okrem|krome|nie|ne|nechcem|nechci|ziadn\\p{L}*|zadn\\p{L}*)\\s+(?:(?:je|na|v|na)\\s+)*(${SL}(?:(?:\\s*,\\s*${SL})*\\s+${SPOJKA}\\s+(?:na\\s+)?${SL})*)`, 'gu'))) {
+    `(?<![\\p{L}\\d])(?:bez|okrem|krome|nie|ne|nic|nechcem|nechci|ziadn\\p{L}*|zadn\\p{L}*)\\s+(?:(?:je|na|v|vo|ve|s|so|se|o|z|zo|ze|od|pre|pro)\\s+)*(${SL}(?:(?:\\s*,\\s*${SL})*\\s+${SPOJKA}\\s+(?:na\\s+)?${SL})*)`, 'gu'))) {
     zapory.push({ od: m.index, do: m.index + m[0].length, slova: m.index + m[0].length - m[1].length });
   }
+  const BEZ_ZAPORU = { od: -1, do: -1, slova: -1 };
   const zaporNa = (od: number) => { const i = zapory.findIndex((z) => od < z.do && od >= z.od); return i < 0 ? undefined : i; };
 
   /** Zakryje časť textu, aby sa nečítala dvakrát. */
@@ -148,7 +168,9 @@ export function rozober(text: string, stanice: Stanica[] = [], pomoc: Pomoc = {}
       const od = sl[i].index, doo = sl[i + n - 1].index + sl[i + n - 1][0].length;
       const usek = t.slice(od, doo).replace(/[^\p{L}\d]+/gu, ' ');
       if (!pomoc.nazvy.has(usek) || t.slice(od, doo).includes(VYPLN)) continue;
-      const zapor = zaporNa(od);
+      let zapor = zaporNa(od);
+      // „Nie je čas zomrieť“ je názov, nie zápor
+      if (zapor !== undefined && zapory[zapor].od >= od) { zapory[zapor] = BEZ_ZAPORU; zapor = undefined; }
       if (zapor === undefined) f.text.push([usek]); else f.bezTextu.push(usek);
       stitky.push({ popis: `${zapor === undefined ? '' : 'bez: '}„${text.slice(od, doo)}“`, od, do: doo, zapor });
       zakry(od, doo - od);
@@ -157,36 +179,45 @@ export function rozober(text: string, stanice: Stanica[] = [], pomoc: Pomoc = {}
     }
   }
   const jeBezneSlovo = (s: string) => [...DRUHY, ...ZANRE].some((d) => d.vzor.test(s)) || PRAZDNE.has(s);
-  const malePismena = text.normalize('NFC').toLowerCase();
   /** Konce už nájdených staníc: po „na Jednotke alebo“ nasleduje ďalšia stanica. */
   const konceStanic = new Set<number>();
-  const zoradene = stanice.map((s) => ({ s, meno: hladkaj(s.nazov).trim().replace(/\s+/g, ' ') })).filter((x) => x.meno.length >= 2).sort((a, b) => b.meno.length - a.meno.length);
+  const vlastneMena = new Set(stanice.map((s) => menoStanice(s.nazov)));
+  /** Názov stanice a jej ďalšie názvy z katalógu. Dlhší má prednosť, pri rovnakých vlastný názov. */
+  const zoradene = stanice.flatMap((s) => {
+    const meno = menoStanice(s.nazov);
+    const dalsie = [...(s.idStanice ? dalsieNazvy(s.idStanice, pomoc.katalog) : []), s.nazov.replace(/^(?:tv|telev[ií]zia|televize) (?=\S{3})/i, '')].map((nazov) => ({ s, nazov, meno: menoStanice(nazov), dalsi: true }));
+    return [{ s, nazov: s.nazov, meno, dalsi: false }, ...dalsie.filter((x, i) => !vlastneMena.has(x.meno) && dalsie.findIndex((y) => y.meno === x.meno) === i)];
+  }).filter((x) => x.meno.length >= 2).sort((a, b) => b.meno.length - a.meno.length || Number(a.dalsi) - Number(b.dalsi));
   const hladajStanice = (viacslovne: boolean) => {
-    const ich = zoradene.filter((x) => x.meno.includes(' ') === viacslovne);
+    // Stanica, ktorej začiatok vo vete vôbec nie je, sa ani neskúša.
+    const ich = zoradene.filter((x) => x.meno.includes(' ') === viacslovne && t.includes(/^[a-z]{0,3}/.exec(x.meno)![0]));
     const pridaj = (s: Stanica) => (m: RegExpMatchArray, zapor: boolean) => { (zapor ? f.bezStanic : f.stanice).push(s.id); konceStanic.add(m.index! + m[0].length); return s.nazov; };
-    for (const { s, meno } of ich) {
-      const vzory = vzoryStanice(meno);
+    const napisane = (m: RegExpMatchArray) => { const koniec = m.index! + m[0].length; return text.slice(koniec - m[2].length, koniec); };
+    for (const { s, nazov, meno, dalsi } of ich) {
+      const vzory = vzoryStanice(meno), bezne = jeBezneSlovo(meno);
       // Presný názov stačí sám; krátke alebo bežné slovo potrebuje „na“, skloňovaný tvar tiež.
-      const isty = !jeBezneSlovo(meno) && (meno.length >= 4 || /\d/.test(meno) || (meno.length === 3 && s.nazov === s.nazov.toUpperCase()));
+      const isty = !bezne && (meno.length >= 4 || /\d/.test(meno) || (meno.length === 3 && nazov === nazov.toUpperCase()));
       if (isty) {
         vezmi(vzory.presny, (m, zapor) => {
-          const napisane = malePismena.slice(m.index! + m[0].length - meno.length, m.index! + m[0].length);
-          const maPredlozku = m[0].length > meno.length;
+          const n = napisane(m);
           // „nová komédia“ nie je stanica Nova: diakritika navyše znamená iné slovo
-          if (!maPredlozku && napisane !== s.nazov.toLowerCase() && hladkaj(napisane) !== napisane) return null;
+          if (!m[1] && n.toLowerCase() !== nazov.toLowerCase() && hladkaj(n) !== n.toLowerCase()) return null;
+          // „film doma“ nie je Markíza Doma: jednoslovný ďalší názov bez „na“ platí, len keď je napísaný ako meno
+          if (!m[1] && dalsi && /^[a-z]+$/.test(meno) && (n !== nazov || !/\p{L}/u.test(povodny.slice(0, m.index!)))) return null;
           return pridaj(s)(m, zapor);
         }, true);
       }
-      vezmi(vzory.sklonovany, pridaj(s), true);
+      // „niečo na šport“ nie je kanál Šport
+      vezmi(vzory.sklonovany, (m, zapor) => (dalsi && bezne && !/ \p{L}/u.test(m[1]) && !/^\p{Lu}/u.test(napisane(m)) ? null : pridaj(s)(m, zapor)), true);
       // „bez Markízy“: za názvom už nenasleduje slovo, ktoré by z neho robilo prídavné meno („bez novej komédie“)
-      vezmi(vzory.vZozname, (m, zapor) => (zapor && /^\s*(?:$|[,.;\u0001]|(?:a|ani|alebo|nebo|ci)\s)/.test(t.slice(m.index! + m[0].length)) ? pridaj(s)(m, zapor) : null), true);
+      vezmi(vzory.vZozname, (m, zapor) => (zapor && !(dalsi && bezne) && /^\s*(?:$|[,.;\u0001]|(?:a|ani|alebo|nebo|ci)\s)/.test(t.slice(m.index! + m[0].length)) ? pridaj(s)(m, zapor) : null), true);
     }
     // „na Jednotke, Dvojke alebo JOJ“: ďalšie stanice v zozname už predložku nemajú
     for (let naslo = konceStanic.size > 0; naslo;) {
       naslo = false;
-      for (const { s, meno } of ich) vezmi(vzoryStanice(meno).vZozname, (m, zapor) => {
+      for (const { s, meno, dalsi } of ich) vezmi(vzoryStanice(meno).vZozname, (m, zapor) => {
         const spoj = /\u0001(?:\s*,\s*|\s+(?:a|aj|alebo|nebo|ci|ani)\s+)$/.exec(t.slice(0, m.index!));
-        if (!spoj || !konceStanic.has(spoj.index + 1)) return null;
+        if (!spoj || !konceStanic.has(spoj.index + 1) || (dalsi && jeBezneSlovo(meno))) return null;
         naslo = true;
         return pridaj(s)(m, zapor);
       }, true);
@@ -256,14 +287,30 @@ export function rozober(text: string, stanice: Stanica[] = [], pomoc: Pomoc = {}
   vezmi(/\bcelovecern\w*(?: film\w*)?\b/g, () => { f.forma = 'film'; f.dlzkaOd ??= 70; return 'Celovečerný film'; });
 
   // ---- dĺžka
-  const TRVANIE = '(?:(\\d{1,3}(?:[.,]\\d)?) ?(min\\w*|hod\\w*|h\\b)|(pol ?hodin\\w*|poldruha hodiny|jeden a pol hodiny|dv(?:e|och|ou) hodin\\w*|tr(?:i|och) hodin\\w*|hodin[ayu]))';
+  const TRVANIE = '(?:(\\d{1,3}(?:[.,]\\d)?) ?(min\\w*|hod(?!ine\\b|inou\\b)\\w*|h\\b)|(pol ?hodin\\w*|poldruha hodiny|jeden a pol hodiny|dv(?:e|och|ou) hodin\\w*|tr(?:i|och) hodin\\w*|hodin[ayu]))';
   const trvanie = (c?: string, jednotka?: string, slovo?: string) => {
     if (c) return Math.round(Number(c.replace(',', '.')) * (jednotka!.startsWith('min') ? 1 : 60));
     return /^pol ?hod/.test(slovo!) ? 30 : /^(poldruha|jeden a)/.test(slovo!) ? 90 : slovo!.startsWith('dv') ? 120 : slovo!.startsWith('tr') ? 180 : 60;
   };
-  vezmi(new RegExp(`\\b(?:najviac|maximalne|max\\.?|kratsi\\w*(?: ako| nez)?|menej ako|do) ${TRVANIE}(?![\\w:])`, 'g'), (m) => { f.dlzkaDo = trvanie(m[1], m[2], m[3]); return `najviac ${f.dlzkaDo} min`; });
+  /** „do 22 hodín“ je čas na hodinách, nie dĺžka: taký dlhý program nie je. */
+  const NAJDLHSIE = 300;
+  vezmi(new RegExp(`\\b(?:najviac|maximalne|max\\.?|kratsi\\w*(?: ako| nez)?|menej ako|do) ${TRVANIE}(?![\\w:])`, 'g'), (m) => { const n = trvanie(m[1], m[2], m[3]); if (n > NAJDLHSIE) return null; f.dlzkaDo = n; return `najviac ${n} min`; });
   vezmi(new RegExp(`\\b(?:aspon|nad|minimalne|viac ako|dlhsi\\w*(?: ako| nez)?|delsi\\w*(?: nez)?) ${TRVANIE}(?![\\w:])`, 'g'), (m) => { f.dlzkaOd = trvanie(m[1], m[2], m[3]); return `aspoň ${f.dlzkaOd} min`; });
   vezmi(new RegExp(`\\b(?:o|za) ${TRVANIE}(?![\\w:])`, 'g'), (m) => { f.beziO = trvanie(m[1], m[2], m[3]); return `o ${f.beziO} min`; });
+  vezmi(/\bpred (?:(\d{1,3}|dvom[ai]|dvema) (hodin|minut)ami|(pol ?hodin|hodin)ou)\b/g, (m) => {
+    const n = m[3] ? (m[3] === 'hodin' ? 60 : 30) : (Number(m[1]) || 2) * (m[2] === 'hodin' ? 60 : 1);
+    f.beziO = -n;
+    return `pred ${n} min`;
+  });
+  /** „film na 2 hodiny“, „asi 90 minút“: s reklamami býva dlhší, preto pätina hore aj dole. */
+  const okoloDlzky = (n: number) => {
+    if (n < 10 || n > NAJDLHSIE) return null;
+    f.dlzkaOd = Math.round(n * 0.8); f.dlzkaDo = Math.round(n * 1.2);
+    return n % 60 ? `okolo ${n} min` : `okolo ${n / 60} h`;
+  };
+  vezmi(new RegExp(`\\b(?:(?:tak |asi |zhruba |priblizne )?na|okolo|kolem|asi|zhruba|priblizne|cca) ${TRVANIE}(?![\\w:])`, 'g'), (m) => (m[3] === 'hodiny' ? null : okoloDlzky(trvanie(m[1], m[2], m[3]))));
+  vezmi(new RegExp(`(?<!\\b(?:od|po|pred|medzi|mezi|v|ve|o|az|a) )\\b(?!hodin[ayu])${TRVANIE}(?![\\w:])`, 'g'), (m) => okoloDlzky(trvanie(m[1], m[2], m[3])));
+  vezmi(/\b(?:(\d{1,3})[ -]?(minutov|hodinov)|(polhodinov|hodinov|dvojhodinov|dvouhodinov|trojhodinov|trihodinov))[a-z]+\b/g, (m) => okoloDlzky(m[1] ? Number(m[1]) * (m[2] === 'minutov' ? 1 : 60) : m[3].startsWith('pol') ? 30 : m[3].startsWith('dv') ? 120 : m[3].startsWith('tr') ? 180 : 60));
 
   // ---- roky
   vezmi(/\b(?:do|od|nad|pre) \d{1,2} rok(?:ov|y|u)\b/g, () => ''); // vek divákov, nie rok výroby
@@ -301,7 +348,7 @@ export function rozober(text: string, stanice: Stanica[] = [], pomoc: Pomoc = {}
   // ---- čas
   const rannaVeta = /\b(rano|rana|dopoludnia|dopoledne|doobeda)\b/.test(t);
   const ZLOMOK = '(?:pol|pul|(?:tri ?)?stvrte? na|(?:tri ?)?ctvrte? na)';
-  const H = `(${ZLOMOK} (?:\\d{1,2}|${[...Object.keys(HODINY), ...Object.keys(HODINY4)].sort((a, b) => b.length - a.length).join('|')})|\\d{1,2}|${Object.keys(HODINY).join('|')})(?:[:.](\\d{2}))?(?: ?h(?:od\\w*)?\\b)?(?: (vecer|rano|poobede|popoludni|odpoledne|v noci))?`;
+  const H = `(${ZLOMOK} (?:\\d{1,2}|${[...Object.keys(HODINY), ...Object.keys(HODINY4)].sort((a, b) => b.length - a.length).join('|')})|\\d{1,2}|${Object.keys(HODINY).join('|')})(?:[:.](\\d{2}))?(?:\\.? ?h(?:od\\w*)?\\b)?(?: (vecer|rano|poobede|popoludni|odpoledne|v noci))?`;
   /** „pol ôsmej“ = 7:30, „štvrť na osem“ = 7:15, „trištvrte na osem“ = 7:45; výsledok v minútach */
   const naMinuty = (h: string): { min: number; zlomok: boolean } => {
     const z = /^(?:(pol|pul)|(tri ?)?[sc]tvrte? na) (.+)$/.exec(h), slovo = z ? z[3] : h;
@@ -335,14 +382,17 @@ export function rozober(text: string, stanice: Stanica[] = [], pomoc: Pomoc = {}
   vezmi(new RegExp(`\\b(?:po|od) ${H}(?![\\w:])`, 'g'), (m) => { const c = cas(m[1], m[2], m[3]); if (c === null) return null; f.zacatOd = c; return `od ${pis(c)}`; });
   vezmi(new RegExp(`\\bpred ${H}(?![\\w:])`, 'g'), (m) => { const c = cas(m[1], m[2], m[3]); if (c === null) return null; f.zacatDo = c; return `začne pred ${pis(c)}`; });
   vezmi(new RegExp(`\\bdo ${H}(?![\\w:])`, 'g'), (m) => { const c = cas(m[1], m[2], m[3]); if (c === null) return null; f.skoncitDo = c; return `skončí do ${pis(c)}`; });
+  const okoloCasu = (c: number | null, popis = c === null ? '' : `okolo ${pis(c)}`) => { if (c === null) return null; f.zacatOd = c - 30; f.zacatDo = c + 45; return popis; };
+  vezmi(/\b(?:okolo|kolem) polnoc\w*/g, () => okoloCasu(1440, 'okolo polnoci'));
+  vezmi(/\b(?:okolo|kolem) (?:obed\w*|poludni\w*|poledn\w*)|\bna (?:obed|poludnie|poledne)\b/g, () => okoloCasu(720, 'okolo poludnia'));
+  vezmi(new RegExp(`\\b(?:(?:okolo|kolem)(?: o)?|(?:asi|zhruba|priblizne|cca) o) ${H}(?![\\w:])`, 'g'), (m) => okoloCasu(cas(m[1], m[2], m[3])));
   vezmi(new RegExp(`\\b((?:ide|bezi|davaju|davaji|dava|bude) )?(?:o|v|ve) ${H}(?![\\w:])`, 'g'), (m) => {
     const c = cas(m[2], m[3], m[4]);
     if (c === null) return null;
     if (m[1]) { f.beziV = c; return `beží o ${pis(c)}`; }
-    f.zacatOd = c - 30; f.zacatDo = c + 45;
-    return `okolo ${pis(c)}`;
+    return okoloCasu(c);
   });
-  vezmi(/(?<![\w:.])([01]?\d|2[0-4])[:.]([0-5]\d)(?![\w:.])/g, (m) => { const c = cas(m[1], m[2])!; f.zacatOd = c - 30; f.zacatDo = c + 45; return `okolo ${pis(c)}`; });
+  vezmi(/(?<![\w:.])([01]?\d|2[0-4])[:.]([0-5]\d)(?![\w:.])/g, (m) => okoloCasu(cas(m[1], m[2])));
 
   // ---- deň
   const presnyCas = f.zacatOd !== undefined || f.zacatDo !== undefined;
@@ -367,6 +417,7 @@ export function rozober(text: string, stanice: Stanica[] = [], pomoc: Pomoc = {}
   vezmi(/\b(kratk\w*)\b/g, () => { f.dlzkaDo ??= 60; return 'Krátke'; });
 
   // ---- vlastnosti
+  vezmi(/\b(?:pre|pro) (?:(?:celu|celou) )?rodinu\b|\bs (?:celou )?rodinou\b/g, () => { f.zanre.push('rodinny', 'rozpravka', 'animovany'); return 'Pre celú rodinu'; });
   vezmi(/\bbez (?:reklam\w*|prerusen\w*)\b/g, () => { f.priznaky.push('bezreklam'); return 'Bez reklám'; });
   for (const p of PRIZNAKY) vezmi(p.vzor, (_, zapor) => {
     const ciel = zapor !== !!p.opak ? f.bezPriznakov : f.priznaky;
@@ -375,20 +426,31 @@ export function rozober(text: string, stanice: Stanica[] = [], pomoc: Pomoc = {}
   }, true);
   vezmi(/\b(?:sci fi|science fiction)\b/g, (_, zapor) => { (zapor ? f.bezZanrov : f.zanre).push('scifi'); return 'Sci-fi'; }, true);
   hladajStanice(false);
-  vezmi(/\bnov(?:y|e|a|ych|sie|si)(?= (?:film|serial|komedi|dram|krimi|horor|triler|dokument|sci))/g, () => { const r = new Date(pomoc.teraz ?? Date.now()).getFullYear() - 2; f.rokOd ??= r; return `od roku ${r}`; });
+  const DIELO = '(?=[ \\u0001]+(?:[a-z]+(?:y|e|a|ych) )?(?:film|serial|komedi|dram|krimi|horor|triler|dokument|sci|western|rozpravk|pohadk))';
+  const tentoRok = new Date(pomoc.teraz ?? Date.now()).getFullYear();
+  vezmi(new RegExp(`\\bnov(?:y|e|a|ych|sie|si)${DIELO}`, 'g'), () => { const r = tentoRok - 2; f.rokOd ??= r; return `od roku ${r}`; });
+  // „starý film“: aspoň 35 rokov, zaokrúhlené na desaťročie
+  vezmi(new RegExp(`\\bstar(?:y|e|a|ych|sie|si)${DIELO}`, 'g'), (_, zapor) => { const r = Math.floor((tentoRok - 35) / 10) * 10; if (zapor) f.rokOd ??= r + 1; else f.rokDo ??= r; return `staré, do roku ${r}`; }, true);
+  // Program farbu obrazu neuvádza. Do polovice 60. rokov bola väčšina filmov čiernobiela, štítok to priznáva.
+  vezmi(/\b(?:cierno ?-?biel|cerno ?-?bil)\w*\b/g, (_, zapor) => { if (zapor) f.rokOd ??= 1966; else f.rokDo ??= 1965; return 'asi čiernobiele, do roku 1965'; }, true);
 
   // ---- zápor je spracovaný, jeho slová sa už nečítajú
   for (const z of zapory) {
+    if (z.od < 0) continue;
     const dlzka = z.slova - z.od;
     t = t.slice(0, z.od) + t.slice(z.od, z.slova).replace(/\S/g, VYPLN) + t.slice(z.od + dlzka);
   }
 
   // ---- zvyšné slová
+  const nevyuzite: Nevyuzite[] = [];
   let predoslyText: { skupina: string[]; koniec: number } | null = null;
   for (const m of [...t.matchAll(/[\p{L}\d][\p{L}\d'-]*/gu)]) {
     const s = m[0];
     const od = m.index!;
-    if (PRAZDNE.has(s) || s.length < 2) continue;
+    if (PRAZDNE.has(s) || s.length < 2) {
+      if (VYZNAMOVE.has(s) || /^\d$/.test(s)) nevyuzite.push({ slovo: text.slice(od, od + s.length), od, do: od + s.length });
+      continue;
+    }
     const minus = t[od - 1] === '-' && (od < 2 || /\s/.test(t[od - 2]));
     const zapor = zaporNa(od);
     const nie = minus || zapor !== undefined;
@@ -411,6 +473,13 @@ export function rozober(text: string, stanice: Stanica[] = [], pomoc: Pomoc = {}
     stitky.push({ popis: nie ? `bez: ${popis}` : popis, od: minus ? od - 1 : od, do: od + s.length, zapor });
   }
   stitky.sort((a, b) => a.od - b.od);
+  // Zápor, ku ktorému sa nič nenašlo („nič dnes“), nesmie zmiznúť potichu.
+  zapory.forEach((z, i) => {
+    if (z.od < 0 || stitky.some((s) => s.zapor === i)) return;
+    const slovo = /^\S+/.exec(text.slice(z.od, z.do))![0];
+    if (!stitky.some((s) => s.od <= z.od && z.od < s.do)) nevyuzite.push({ slovo, od: z.od, do: z.od + slovo.length });
+  });
+  nevyuzite.sort((a, b) => a.od - b.od);
 
   // Štítok zo záporu: jediný si vezme aj „bez“, zo zoznamu sa odoberie iba on.
   zapory.forEach((z, i) => {
@@ -422,7 +491,7 @@ export function rozober(text: string, stanice: Stanica[] = [], pomoc: Pomoc = {}
       else s.od = doo[j - 1];
     });
   });
-  return { filter: f, stitky: stitky.map(({ popis, od, do: d, den }) => ({ popis, od, do: d, ...(den && { den }) })), prazdny: stitky.length === 0 };
+  return { filter: f, stitky: stitky.map(({ popis, od, do: d, den }) => ({ popis, od, do: d, ...(den && { den }) })), nevyuzite, prazdny: stitky.length === 0 };
 }
 
 /** Odstráni jeden štítok z pôvodného textu. */

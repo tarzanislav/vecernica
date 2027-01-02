@@ -12,7 +12,8 @@ use std::time::{Duration, Instant, SystemTime};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::sifry::sha2::Sha256;
+use vecernica_podpis::Odtlacok as _;
+use vecernica_podpis::sha2::Sha256;
 use crate::{DEN_MS, Hodiny, na_hex, zapis};
 
 const HODINA: u64 = 3_600_000;

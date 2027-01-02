@@ -24,7 +24,8 @@ export const NASTAVENIA = [
   { id: 'zaciatok', nazov: 'Čím sa má program otvoriť', druh: 'volba', kde: 'nastavenia', predvolene: 'domov', moznosti: z([['domov', 'Domovská stránka'], ['naposledy', 'Kde som skončil']]) },
   { id: 'meniny', nazov: 'Meniny na domovskej stránke', druh: 'volba', kde: 'nastavenia', predvolene: 'sk', moznosti: z([['sk', 'Slovenské'], ['cz', 'České'], ['obe', 'Slovenské aj české'], ['nie', 'Neukazovať']]) },
   { id: 'vyniknut', nazov: 'Čo má v programe vyniknúť', druh: 'volba', kde: 'nastavenia', predvolene: 'filmy', moznosti: z([['filmy', 'Filmy a seriály'], ['spravy', 'Správy a dianie'], ['sport', 'Šport'], ['vsetko', 'Všetko rovnako']]), popis: 'Ostatné ostane v programe tichším písmom, nič sa neskryje.' },
-  { id: 'plagaty', nazov: 'Nad programom ukázať večerné plagáty', druh: 'zapnute', kde: 'nastavenia', predvolene: true },
+  { id: 'plagaty', nazov: 'Večerné plagáty nad programom', druh: 'zapnute', kde: 'nastavenia', predvolene: true },
+  { id: 'plagatyPrehlad', nazov: 'Plagáty aj v Prehľade (bez nich vidno viac staníc)', druh: 'zapnute', kde: 'nastavenia', predvolene: true },
   { id: 'kresby', nazov: 'Kresby pri filmoch, v jedálničku a pri oznamoch', druh: 'zapnute', kde: 'nastavenia', predvolene: true },
   { id: 'pismo', nazov: 'Veľkosť písma', druh: 'volba', kde: 'nastavenia', predvolene: 'bezne', moznosti: z([['bezne', 'Bežné'], ['vacsie', 'Väčšie'], ['velke', 'Veľké']]), popis: 'Väčšie zväčší celú obrazovku 1,14-krát, veľké 1,3-krát.' },
   { id: 'farby', nazov: 'Farby podľa druhu relácie', druh: 'volba', kde: 'nastavenia', predvolene: 'ano', moznosti: z([['ano', 'Zapnuté'], ['nie', 'Bez farieb']]) },
@@ -48,6 +49,8 @@ export const NASTAVENIA = [
   { id: 'jedalnicek.rozsah', nazov: 'Na aký čas', druh: 'volba', kde: 'vecer', predvolene: 'den', moznosti: z([['vecer', 'Jeden večer'], ['den', 'Celý deň'], ['tyzden', 'Celý týždeň']]) },
   { id: 'jedalnicek.den', nazov: 'Chody na deň', druh: 'viac', kde: 'vecer', predvolene: CHODY.map((c) => c.id), moznosti: chody },
   { id: 'jedalnicek.tyzden', nazov: 'Chody na týždeň', druh: 'viac', kde: 'vecer', predvolene: ['vecera', 'hlavny', 'dezert'], moznosti: chody },
+  { id: 'spolocneStanice', nazov: 'Môj TV program mať rovnaký aj v programe, ktorý relácie sťahuje', druh: 'zapnute', kde: 'nastavenia', predvolene: true, popis: 'Stanice aj ich poradie si programy odovzdajú v tom istom priečinku. Platí posledná zmena, nech ju urobíš v ktoromkoľvek.' },
+  { id: 'spolocneTituly', nazov: 'Pozreté, stiahnuté a odporúčania mať spoločné s programom, ktorý relácie sťahuje', druh: 'zapnute', kde: 'nastavenia', predvolene: true, popis: 'Čo si už videl, program stlmí, a pri relácii ukáže, čo máš stiahnuté. Do iného počítača to ide, iba keď zapneš prenos medzi počítačmi.' },
   { id: 'vecerOd', nazov: 'Začiatok večera', druh: 'cislo', kde: 'vecer', predvolene: 1170, rozsah: { od: 960, do: 1380, krok: 15, mera: 'minúta od polnoci' } },
   { id: 'vecerDo', nazov: 'Koniec večera', druh: 'cislo', kde: 'vecer', predvolene: 1410, rozsah: { od: 1020, do: 1680, krok: 15, mera: 'minúta od polnoci' } },
   { id: 'oznacitNa', nazov: 'Na čo sa relácie označujú', druh: 'volba', kde: 'oznacovanie', predvolene: 'stiahnutie', moznosti: z([['stiahnutie', 'Na stiahnutie'], ['zhliadnutie', 'Na zhliadnutie']]), popis: 'Ukazuje, ktorý z dvoch posuvníkov bol zapnutý naposledy. Relácia si účel pamätá a všetky sa potvrdia naraz: na stiahnutie sa uložia ako súbor pre iný program, na zhliadnutie pribudnú v Chcem vidieť a podľa nastavenia aj v osobitnom zozname v Histre.' },
@@ -55,7 +58,7 @@ export const NASTAVENIA = [
 ] satisfies Nastavenie[] as Nastavenie[];
 
 /** Uložené spolu s nastaveniami, ale nie sú to nastavenia: čo divák hľadal, označil, upravil a čo je už stiahnuté. */
-export const UDAJE_DIVAKA = ['text', 'ukazkove', 'videne', 'chcem', 'oblubene', 'nazvyMojich', 'histra', 'upravy', 'doplnene', 'ciastocne', 'mlcia', 'epgStiahnute', 'miesto', 'oznacene', 'zmeny', 'temy.tema', 'temy.podtema'];
+export const UDAJE_DIVAKA = ['text', 'ukazkove', 'videne', 'chcem', 'stavy', 'zariadenie', 'oblubene', 'nazvyMojich', 'cakajuce', 'mojeZmenene', 'stanicePrenos', 'mojePredtym', 'histra', 'upravy', 'doplnene', 'ciastocne', 'mlcia', 'epgStiahnute', 'epgCitanie', 'miesto', 'oznacene', 'zmeny', 'temy.tema', 'temy.podtema'];
 
 export const nastavenie = (id: string): Nastavenie => NASTAVENIA.find((n) => n.id === id)!;
 /** Smie mať nastavenie túto hodnotu? Čo v zozname nie je alebo nemá možnosti, sa tu neposudzuje. */

@@ -2,6 +2,7 @@
 import type { Relacia } from '../../03-data/schema/program.ts';
 import { citajZoznam, najdiVHistre, pridajDoHistry, zoznamyHistry } from '../../04-jadro/index.ts';
 import type { NajdenyVHistre } from '../../04-jadro/index.ts';
+import { TEST } from './rezim.ts';
 
 /** Program pre počítač podáva stránku sám sebe, na žiadnom porte nepočúva (06-aplikacie/pocitac). */
 export const aplikacia = location.hostname === 'vecernica.localhost' || location.protocol === 'vecernica:';
@@ -12,7 +13,7 @@ export const aplikacia = location.hostname === 'vecernica.localhost' || location
 const mameMostik = aplikacia || (location.protocol === 'http:' && /^(127\.0\.0\.1|localhost)$/.test(location.hostname));
 
 /** Mostík odpovedá iba na požiadavky s touto hlavičkou, cudzia stránka ju poslať nemôže. */
-const pytaj = (cesta: string, telo?: string) => fetch(cesta, { method: telo === undefined ? 'GET' : 'PUT', body: telo, headers: { 'X-Vecernica': '1' } });
+const pytaj = (cesta: string, telo?: string) => fetch(cesta, { method: telo === undefined ? 'GET' : 'PUT', body: telo, headers: { 'X-Vecernica': TEST ? 'test' : '1' } });
 const siet = async (cesta: string, obnov = false) => (await pytaj(`/most/histra?cesta=${encodeURIComponent(cesta)}${obnov ? '&obnov=1' : ''}`)).json();
 const cerstva = (cesta: string) => siet(cesta, true);
 
@@ -56,7 +57,29 @@ export interface StavMojhoEpg {
 export interface Obec { krajina: string; kraj: string; nazov: string; miesto: string }
 /** Priečinok, do ktorého program ukladá relácie označené na stiahnutie. */
 export interface PriecinokVyberu { priecinok: string; /** divák ho už potvrdil */ nastaveny: boolean }
-interface Stav { mojEpg?: StavMojhoEpg; vyber?: PriecinokVyberu; histra?: boolean; histraZapis?: boolean; pocasie?: boolean; malby?: Record<string, string[]>; tmdb?: boolean; epg?: string[]; stranky?: string[]; program?: { verzia: string; aktualizacie: StavAktualizacii } }
+/** Čo si programy odovzdávajú tak, že každý píše vlastný súbor. */
+export type DruhSuboru = 'moje-stanice' | 'stav-titulov' | 'odporucania';
+/** Prenos medzi počítačmi. Kód domácnosti v ňom nikdy nie je. */
+export interface StavVymeny {
+  stav: 'vypnuta' | 'pripaja' | 'hotova' | 'odmietnuta' | 'caka' | 'plna' | 'neznama' | 'zrusena';
+  /** kedy sa naposledy podaril, sekundy UTC */
+  kedy?: number | null;
+  adresa?: string;
+  /** má služba všetko, čo jej chceme dať? */
+  odoslane?: boolean;
+}
+/** Náš záznam pre iné počítače; `odstup` je najkratší čas medzi dvoma zápismi v sekundách. */
+export interface ZaznamVymeny { nazov: string; obsah: string; odstup: number }
+export interface KoloVymeny extends StavVymeny {
+  /** v tomto kole sa volala služba */
+  prebehlo?: boolean;
+  znacka?: string;
+  /** ten istý stav používa aj iný počítač, lebo má skopírovaný disk; stránka si dá nové označenie */
+  kopia?: boolean;
+  /** chýba, keď sa od `znacka` nič nezmenilo; zmiznute a novsie sú dvojice meno a obsah */
+  udaje?: { cudzie: string[]; zmiznute: [string, string][]; novsie: [string, string][] };
+}
+interface Stav { sluzba?: string | null; vymena?: StavVymeny; mojEpg?: StavMojhoEpg; vyber?: PriecinokVyberu; histra?: boolean; histraZapis?: boolean; pocasie?: boolean; malby?: Record<string, string[]>; tmdb?: boolean; epg?: string[]; stranky?: string[]; program?: { verzia: string; aktualizacie: StavAktualizacii } }
 const stav = async () => await (await pytaj('/most/stav')).json() as Stav;
 
 export const most = {
@@ -76,6 +99,11 @@ export const most = {
   /** iba v programe pre počítač, inde súbor uloží prehliadač */
   vyber: undefined as PriecinokVyberu | undefined,
 
+  /** iba v programe pre počítač */
+  vymena: undefined as StavVymeny | undefined,
+  /** adresa služby, s ktorou bola zostavená táto zostava; v zverejnenom kóde žiadna nie je */
+  sluzba: '',
+
   async pripoj(): Promise<void> {
     if (!mameMostik) return;
     try {
@@ -84,7 +112,7 @@ export const most = {
       this.malby = new Map(Object.entries(s.malby ?? {}).map(([vizaz, mena]) => [vizaz, new Set(mena.map(String))]));
       this.tmdb = s.tmdb === true; this.epg = Array.isArray(s.epg) ? s.epg.map(String) : [];
       this.stranky = Array.isArray(s.stranky) ? s.stranky.map(String) : [];
-      if (aplikacia) { this.mojEpg = s.mojEpg; this.vyber = s.vyber; }
+      if (aplikacia) { this.mojEpg = s.mojEpg; this.vyber = s.vyber; this.vymena = s.vymena; this.sluzba = s.sluzba ?? ''; }
     } catch { /* mostík nebeží */ }
   },
 
@@ -123,8 +151,27 @@ export const most = {
 
   /** Súhlas s ponúknutým priečinkom, alebo okno Windows na výber iného. */
   async priecinokVyberu(volba: 'potvrd' | 'zmen'): Promise<void> { this.vyber = await nastav<PriecinokVyberu>('/most/vyber/priecinok', volba); },
+  /** Čo s výberom urobil program, ktorý si ho prevzal. Null, kým nič nezapísal. */
+  async stavRelacii(): Promise<string | null> { const t = await (await pytaj('/most/vyber/stav')).text(); return t && t !== 'null' ? t : null; },
+  /** Súbory jedného druhu od iných programov v tom istom priečinku. Null, kým sa od `znacka` nezmenili. */
+  cudzieSubory: async (druh: DruhSuboru, znacka: string): Promise<{ znacka: string; subory: unknown[] } | null> => (await pytaj(`/most/vyber/subory/${druh}?znacka=${encodeURIComponent(znacka)}`)).json(),
+  /** Zapíše náš súbor toho druhu. Cudzie nikdy nemeníme. */
+  ulozSpolocny: async (druh: DruhSuboru, text: string): Promise<void> => { await nastav(`/most/vyber/subory/${druh}`, text); },
   /** Uloží výber do priečinka a vráti meno súboru. */
   ulozVyber: async (vyber: string): Promise<string> => (await nastav<{ subor: string }>('/most/vyber', vyber)).subor,
+
+  /** Jedno kolo prenosu medzi počítačmi: naše záznamy dnu, cudzie von. Služby sa program opýta, iba keď je na to čas. */
+  async koloVymeny(k: { zariadenie: string; zaznamy?: ZaznamVymeny[]; prevzate: string[]; spojene: string[]; vratit: string[]; znacka: string; kedy: string }): Promise<KoloVymeny> {
+    const v = await nastav<KoloVymeny>('/most/vymena/kolo', JSON.stringify(k));
+    this.vymena = v;
+    return v;
+  },
+  /** Zapne alebo vypne prenos. Zakladací kód aj pozvánka idú rovno do programu a stránka si ich nepamätá. */
+  async nastavVymenu(co: 'zaloz' | 'pripoj' | 'odpoj' | 'zmaz', telo: { zariadenie?: string; adresa?: string; kod?: string } = {}): Promise<void> { this.vymena = await nastav<StavVymeny>(`/most/vymena/${co}`, JSON.stringify(telo)); },
+  /** Je v tomto počítači už pripojený iný program? Pýta sa iba na povel človeka. */
+  async inyProgram(): Promise<boolean> { return ((await (await pytaj('/most/vymena/iny')).json()) as { iny?: boolean }).iny === true; },
+  /** Pozvánka pre ďalší počítač, iba na povel človeka. */
+  async pozvanka(): Promise<string> { return ((await (await pytaj('/most/vymena/pozvanka')).json()) as { pozvanka?: string }).pozvanka ?? ''; },
 
   async najdiHistru(r: Relacia): Promise<number | null> { return (await najdi(r))?.cislo ?? null; },
 

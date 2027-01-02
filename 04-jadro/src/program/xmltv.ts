@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { Druh, Poradie, Program, Relacia, Stanica } from '../../../03-data/schema/program.ts';
 import { najdiKrajiny, nazovKrajiny } from './krajiny.ts';
+import { jeErotika, jePreNas, jeRokVysielania, upresniDruh } from './druh.ts';
 import { doplnZTextu } from './temy.ts';
-import { DRUHY, najdiDruh, najdiZanre, nazovDruhu, nazovZanru } from '../hladanie/slovnik.ts';
+import { DRUHY, najdiDruh, najdiZanre, nazovDruhu, nazovZanru, suKategorieJasne } from '../hladanie/slovnik.ts';
 import { hladkaj } from '../hladanie/text.ts';
-import { zaradStanicu, zoradStanice } from './stanice.ts';
+import { poradieZnacky, zaradStanicu, zoradStanice } from './stanice.ts';
 
 /**
  * Program vo formáte XMLTV: čítanie a zápis.
@@ -349,7 +350,7 @@ function vlastneUdaje(t: string, co: string): [string, string][] | undefined {
 
 // ---------------------------------------------------------------- čítanie
 
-interface Zaradenie { zanre: string[]; druh: Druh; audiokomentar: boolean }
+interface Zaradenie { zanre: string[]; druh: Druh; audiokomentar: boolean; jasne: boolean }
 
 /** Rozpracovaná relácia: druh závisí od dĺžky a tá môže byť známa až na konci. */
 interface Rozpracovana { r: Relacia; koniec: number | null; kategorie: string[]; krajiny: string[]; dlzka?: number; vlastne: boolean }
@@ -383,6 +384,7 @@ export async function citajXmltv(
       v = {
         zanre: najdiZanre(kategorie),
         druh: najdiDruh(kategorie, minuty, maCast),
+        jasne: suKategorieJasne(kategorie),
         audiokomentar: kategorie.some((k) => /audio ?(koment|descri|deskr|popis)/.test(hladkaj(k))),
       };
       zaradenia.set(kluc, v);
@@ -470,7 +472,9 @@ export async function citajXmltv(
         case 'sub-title': preklad(podnazvy); break;
         case 'desc': preklad(opisy); break;
         case 'date': {
-          const m = c.obsah('text').match(/^[1-9]\d{3}/);
+          // Niektoré súbory sem píšu deň vysielania; rokom vzniku diela nie je.
+          const t = c.obsah('text'), m = t.match(/^[1-9]\d{3}/), den = t.match(/^(\d{4})-?(\d\d)-?(\d\d)/);
+          if (den && Math.abs(Date.UTC(+den[1], +den[2] - 1, +den[3], 12) - od) <= 2 * DEN) break;
           if (m) rok ??= Number(m[0]);
           break;
         }
@@ -548,6 +552,7 @@ export async function citajXmltv(
       else if (k === 'zaner') r.zanre.push(h);
       else if (k === 'nazivo') nazivo = true;
       else if (k === 'audiokomentar') audiokomentar = true;
+      else if (k === 'povodneZnenie') r.povodneZnenie = true;
     }
     if (nazivo) r.nazivo = true;
     if (audiokomentar) r.audiokomentar = true;
@@ -571,7 +576,7 @@ export async function citajXmltv(
   }
 
   /** Doplní koniec, druh a žánre. Nepravda, ak relácia do programu nepatrí. */
-  const dokonci = (x: Rozpracovana, zaciatky: number[]): boolean => {
+  const dokonci = (x: Rozpracovana, zaciatky: number[], menoStanice: string): boolean => {
     const { r } = x;
     const koniec = x.koniec
       ?? prvyVacsi(zaciatky, r.od)
@@ -585,6 +590,7 @@ export async function citajXmltv(
       r.druh = z.druh;
       r.zanre = [...z.zanre];
       if (z.audiokomentar) r.audiokomentar = true;
+      if (!z.jasne) upresniDruh(r, menoStanice);
     }
     const krajiny = najdiKrajiny(x.krajiny);
     if (krajiny.length) r.krajiny = krajiny;
@@ -593,15 +599,29 @@ export async function citajXmltv(
     return true;
   };
 
+  // Ten istý rok takmer pri všetkom je rok vysielania, nie rok vzniku.
+  let sRokom = 0, tohtorocne = 0;
+  for (const { relacie } of riadky.values()) for (const { r, vlastne } of relacie) if (r.rok && !vlastne) { sRokom++; if (jeRokVysielania(r)) tohtorocne++; }
+  if (sRokom >= 50 && tohtorocne > .9 * sRokom)
+    for (const { relacie } of riadky.values()) for (const { r, vlastne } of relacie) if (!vlastne && jeRokVysielania(r)) delete r.rok;
+
+  let spracovane = 0;
   const program: Program = { stanice: [], relacie: [] };
   for (const riadok of riadky.values()) {
     if (riadok.bezKonca) riadok.zaciatky.sort((a, b) => a - b);
     // triedenie zachová poradie v súbore pri rovnakom začiatku
-    riadok.relacie = riadok.relacie.sort((a, b) => a.r.od - b.r.od).filter((x) => dokonci(x, riadok.zaciatky));
+    if ((spracovane += riadok.relacie.length) > DAVKA) { spracovane = 0; await new Promise<void>((r) => setTimeout(r, 0)); }
+    riadok.relacie = riadok.relacie.sort((a, b) => a.r.od - b.r.od).filter((x) => dokonci(x, riadok.zaciatky, kanaly.get(riadok.id)?.nazov ?? riadok.id));
     if (!riadok.relacie.length) continue;
     const { id } = riadok;
     const u = kanaly.get(id);
-    program.stanice.push(zlozStanicu(id, u?.nazov ?? id.trim(), u?.vlastne));
+    const s = zlozStanicu(id, u?.nazov ?? id.trim(), u?.vlastne);
+    // Katalóg nepozná každú stanicu. Čo patrí k známej značke alebo má program v našom jazyku, vypnuté neostane.
+    if (s.poradie === 4 && !u?.vlastne) {
+      const relacie = riadok.relacie.map((x) => x.r);
+      s.poradie = jeErotika(s.nazov, relacie) ? 4 : poradieZnacky(s.nazov) ?? (jePreNas(relacie) ? 1 : 4);
+    }
+    program.stanice.push(s);
   }
   program.stanice = zoradStanice(program.stanice);
   for (const s of program.stanice) {
@@ -707,6 +727,7 @@ export function pisXmltv(p: Program): string {
     const u: [string, string][] = [['druh', r.druh], ...r.zanre.map((z): [string, string] => ['zaner', z])];
     if (r.nazivo) u.push(['nazivo', '1']);
     if (r.audiokomentar) u.push(['audiokomentar', '1']);
+    if (r.povodneZnenie) u.push(['povodneZnenie', '1']);
     pis(naVlastne('relacia', u));
     for (const k of r.krajiny ?? []) pis(`<country lang="sk">${naText(nazovKrajiny(k))}</country>`);
     const maSeriu = jeCislo(r.seria, 0) && r.seria <= 9999;

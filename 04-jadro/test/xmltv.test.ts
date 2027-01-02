@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { casXmltv, citajXmltv, pisXmltv } from '../src/program/xmltv.ts';
+import { druhStanice } from '../src/program/druh.ts';
 import type { Druh, Program, Relacia } from '../../03-data/schema/program.ts';
 
 const H = 3_600_000;
@@ -279,4 +280,72 @@ test('výkon: 60 MB do 15 sekúnd', async (t) => {
   assert.equal(n.chybne + n.mimoOkna + n.program.relacie.length, pocet);
   assert.equal(vsetko.program.relacie.length, pocet);
   assert.ok(okno < 15_000 && cele < 15_000);
+});
+
+// ---------------------------------------------------------------- druh, rok a zapnuté stanice
+
+const OD = new Date(2026, 11, 29, 6).getTime();
+const sPasmom = (t: number) => `${cas(t)} +0000`;
+type Vstup = { n: string; m?: number; opis?: string; k?: string; datum?: string; s?: string; cast?: boolean };
+async function druhy(v: Vstup[], stanica = 'Javor') {
+  let t = OD;
+  const xml = `<tv><channel id="a"><display-name>${stanica}</display-name></channel>${v.map((x) => {
+    const od = t; t += (x.m ?? 30) * 60_000;
+    return `<programme channel="a" start="${sPasmom(od)}" stop="${sPasmom(t)}"><title>${x.n}</title>${x.opis ? `<desc>${x.opis}</desc>` : ''}${x.datum ? `<date>${x.datum}</date>` : ''}${x.k ? `<category>${x.k}</category>` : ''}${x.cast ? '<episode-num system="xmltv_ns">0.4.</episode-num>' : ''}</programme>`;
+  }).join('')}</tv>`;
+  const { program } = await citajXmltv(xml, { od: OD - H, do: OD + 400 * H });
+  return program.relacie;
+}
+
+test('správy sa poznajú z názvu, aj keď súbor nemá kategórie alebo všade píše zábavu', async () => {
+  const mena = ['Správy', 'Góly, body, sekundy', 'Televízne noviny', 'Hlavné správy', 'Počasie', 'Krimi', 'Branky, body, vteřiny', 'Správy a komentáre', 'Večerní zprávy'];
+  for (const k of [undefined, 'Zábava', 'Entertainment'])
+    assert.deepEqual((await druhy(mena.map((n) => ({ n, k })))).map((r) => r.druh), mena.map(() => 'spravy'), String(k));
+  assert.equal((await druhy([{ n: 'Správy', cast: true }]))[0].druh, 'spravy');
+});
+
+test('čo z názvu ani z opisu zrejmé nie je, ostane neurčené', async () => {
+  const v = await druhy([{ n: 'Lipová ulica', m: 120 }, { n: 'Ranné vysielanie', m: 180, opis: 'Hostia, hudba a rozhovory.' }, { n: 'Noc pod lipou', m: 95, opis: 'Relácia o ľuďoch, ktorí našli stratený list.', datum: '2019' }]);
+  assert.deepEqual(v.map((r) => r.druh), ['zabava', 'zabava', 'zabava']);
+});
+
+test('film a žáner sa berú zo začiatku opisu', async () => {
+  const v = await druhy([{ n: 'Lipový med', m: 100, opis: 'Český film (1987). Starý včelár hľadá syna.' }, { n: 'Horúci prúd', m: 45, opis: 'Krimi seriál. Komisár sa vracia.' }, { n: 'Dolina', m: 50, opis: 'Dokument o živote v horách.' }]);
+  assert.deepEqual(v.map((r) => [r.druh, r.rok]), [['film', 1987], ['serial', undefined], ['dokument', undefined]]);
+});
+
+test('jasná kategória platí a staršie dielo nie sú správy', async () => {
+  const v = await druhy([{ n: 'Správy z hôr', m: 110, k: 'Film', datum: '2020' }, { n: 'Správy z hôr', m: 110, datum: '2020' }, { n: 'Udalosti', m: 30, k: 'Dokument' }]);
+  assert.deepEqual(v.map((r) => r.druh), ['film', 'zabava', 'dokument']);
+});
+
+test('deň vysielania v poli date nie je rok vzniku', async () => {
+  const v = await druhy([{ n: 'Lipový med', m: 100, k: 'Film', datum: '20261229' }, { n: 'Modrá záhrada', m: 100, k: 'Film', datum: '19871203' }, { n: 'Tichý prístav', m: 100, k: 'Film', datum: '2026' }]);
+  assert.deepEqual(v.map((r) => r.rok), [undefined, 1987, 2026]);
+});
+
+test('keď má takmer všetko tohtoročný rok, je to rok vysielania', async () => {
+  const v = await druhy([...Array.from({ length: 80 }, (_, i) => ({ n: `Film ${i}`, m: 80, k: 'Film', datum: '2026' })), { n: 'Starý film', m: 80, k: 'Film', datum: '1975' }]);
+  assert.deepEqual([...new Set(v.slice(0, 80).map((r) => r.rok))], [undefined]);
+  assert.equal(v[80].rok, 1975);
+});
+
+test('športová stanica sa pozná aj s príponou kvality', () => {
+  assert.deepEqual(['Javor Sport HD', 'Javor Sport 2 HD', 'Javor'].map((s) => druhStanice(s, 'Štúdio')), ['sport', 'sport', undefined]);
+});
+
+test('správy s rokom ostanú správami aj po Novom roku', async () => {
+  const od = new Date(2027, 0, 1, 19).getTime();
+  const xml = `<tv><programme channel="a" start="${sPasmom(od)}" stop="${sPasmom(od + H / 2)}"><title>Správy</title><date>2026</date></programme></tv>`;
+  assert.equal((await citajXmltv(xml, { od: od - H, do: od + H })).program.relacie[0].druh, 'spravy');
+});
+
+test('stanica mimo katalógu je zapnutá, keď patrí k známej značke alebo má program v našom jazyku', async () => {
+  const od = OD, stanica = (id: string, meno: string, nazvy: string[], opis = '') => [`<channel id="${id}"><display-name>${meno}</display-name></channel>`,
+    nazvy.map((n, i) => `<programme channel="${id}" start="${sPasmom(od + i * H)}" stop="${sPasmom(od + (i + 1) * H)}"><title>${n}</title><desc>${opis}</desc></programme>`).join('')];
+  const v = [stanica('kan-a', 'Filmbox+ Emotion HD', ['One', 'Two']), stanica('kan-b', 'Javorová TV', ['Pátrání', 'Dům u řeky', 'Večerní host']), stanica('kan-c', 'Ahorn TV', ['Morgenschau', 'Der Weg', 'Abendlied']),
+    stanica('kan-d', 'Noc TV', ['Hra', 'Dům', 'Ráno'], 'Erotický pořad v pozdních hodinách.'), stanica('kan-e', 'Slučka TV', ['Vysílání bez přerušení', 'Vysílání bez přerušení'])];
+  const { program } = await citajXmltv(`<tv>${v.map((x) => x[0]).join('')}${v.map((x) => x[1]).join('')}</tv>`, { od: od - H, do: od + 9 * H });
+  assert.deepEqual(Object.fromEntries(program.stanice.map((s) => [s.id, s.poradie])), { 'kan-a': 1, 'kan-b': 1, 'kan-c': 4, 'kan-d': 4, 'kan-e': 4 });
+  assert.equal(program.stanice.find((s) => s.id === 'kan-a')!.idStanice, undefined);
 });

@@ -4,7 +4,9 @@ name: Vydanie
 # Vydanie nevznikne bez súhlasu vlastníka.
 #
 # Zmena programu na vetve main: inštalátor sa zostaví a vyskúša. Ak je v 06-aplikacie/pocitac/Cargo.toml
-# verzia, ktorá ešte nevyšla, čaká na schválenie v prostredí „vydanie“ (Review deployments → Approve). Až potom sa podpíše a zverejní.
+# verzia, ktorá ešte nevyšla, čaká na schválenie v prostredí „vydanie“ (Review deployments → Approve). Potom vznikne koncept vydania.
+# Zverejní ho až vlastník, keď k nemu pridá opis podpísaný na svojom počítači (06-aplikacie/pocitac/vydavatel).
+# Tajné kľúče na GitHube nie sú. Bez podpisu oboma kľúčmi program novú verziu neprijme.
 # Vetva skuska/* a ručné spustenie na inej vetve inštalátor iba zostavia a vyskúšajú.
 on:
   push:
@@ -52,8 +54,9 @@ jobs:
           else
             grep -q "^## $v$" ZMENY.md || { echo "::error::V ZMENY.md chýba časť „## $v“."; exit 1; }
             # Bez povinného schvaľovania by sa vydanie zverejnilo samo.
-            n="$(gh api "repos/$GH_REPO/environments/vydanie" --jq '[.protection_rules[]? | select(.type == "required_reviewers")] | length' 2>/dev/null || echo 0)"
-            [ "${n:-0}" != 0 ] || { zverejnit=nie; echo "::warning::Prostredie „vydanie“ nemá schvaľovanie, preto sa nič nezverejní."; }
+            # Chybová odpoveď nie je číslo, preto sa prijme iba počet väčší než nula.
+            n="$(gh api "repos/$GH_REPO/environments/vydanie" --jq '[.protection_rules[]? | select(.type == "required_reviewers")] | length' 2>/dev/null)" || n=0
+            [[ "$n" =~ ^[1-9][0-9]*$ ]] || { zverejnit=nie; echo "::warning::Prostredie „vydanie“ nemá schvaľovanie, preto koncept nevznikne."; }
           fi
           echo "zverejnit=$zverejnit" >> "$GITHUB_OUTPUT"
 
@@ -76,9 +79,6 @@ jobs:
       - run: npm ci
       - run: npm run typy
       - run: npm test
-      - name: Skúška podpisových kľúčov
-        shell: powershell
-        run: ./09-nastroje/skuska-klucov.ps1
       - run: npm run zostav -- --bez-csp=10-vydania/vecernica-okno.html
       - run: node 09-nastroje/licencie-kniznic.mjs
       - name: Testy v Ruste
@@ -106,13 +106,12 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-  zverejnenie:
-    name: Podpis a zverejnenie (po schválení)
+  koncept:
+    name: Koncept vydania (po schválení)
     needs: [verzia, windows]
     if: needs.verzia.outputs.zverejnit == 'ano'
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    # Kľúč je iba v tomto prostredí a vydá ho až schválenie vlastníka.
     environment: vydanie
     permissions:
       contents: write
@@ -126,15 +125,14 @@ jobs:
         with:
           name: vydanie
           path: hotove
-      - name: Podpis
-        env:
-          PODPISOVY_KLUC: ${{ secrets.PODPISOVY_KLUC }}
-        run: node 09-nastroje/podpis-vydania.mjs hotove "$VERZIA"
-      - name: Zverejnenie
+      - name: Koncept
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           COMMIT: ${{ github.sha }}
         run: |
           awk -v n="## $VERZIA" '/^## / { nasa = ($0 == n); next } nasa' ZMENY.md > /tmp/zmeny.md
-          gh release create "v$VERZIA" hotove/* --target "$COMMIT" --title "Večernica $VERZIA" --notes-file /tmp/zmeny.md
+          if gh release view "v$VERZIA" >/dev/null 2>&1; then
+            echo "::error::Vydanie alebo koncept v$VERZIA už existuje. Zmaž starý koncept, alebo zvýš verziu."; exit 1
+          fi
+          gh release create "v$VERZIA" hotove/* --draft --target "$COMMIT" --title "Večernica $VERZIA" --notes-file /tmp/zmeny.md

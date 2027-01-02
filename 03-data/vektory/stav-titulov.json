@@ -1,0 +1,511 @@
+{
+ "poznamka": "Čo človek videl, rozpozeral, stiahol a chce vidieť. Pri každom stave platí väčšie zmenene. subory sú vstupy, vysledky ich prečítanie v čase teraz, spolu je spojenie viacerých súborov; výsledok nesmie závisieť od ich poradia, poradie titulov v ňom nič neznamená.",
+ "teraz": 1798484400,
+ "subory": [
+  {
+   "format": "stav-titulov",
+   "verzia": 1,
+   "kedy": 1798480800,
+   "program": "druhy",
+   "zariadenie": "k7m2q9xd",
+   "tituly": [
+    {
+     "druh": "film",
+     "tmdb": "movie/990000001",
+     "imdb": "tt99000001",
+     "klucTitulu": "lipovy med|2012",
+     "nazov": "Lipový med",
+     "rok": 2012,
+     "stiahnute": {
+      "ano": true,
+      "zmenene": 1798390800
+     },
+     "pozrete": {
+      "ano": true,
+      "zmenene": 1798477200
+     }
+    },
+    {
+     "druh": "film",
+     "klucTitulu": "strazca majaka|1987",
+     "nazov": "Strážca majáka",
+     "rok": 1987,
+     "rozpozerane": {
+      "podiel": 0.42,
+      "dlzka": 5400,
+      "zmenene": 1798479000
+     },
+     "chcem": {
+      "ano": true,
+      "zmenene": 1798400800
+     }
+    },
+    {
+     "druh": "serial",
+     "tmdb": "tv/990000002",
+     "klucTitulu": "dolina vetrov|2019",
+     "klucCasti": "dolina vetrov|2019#1x2",
+     "nazov": "Dolina vetrov",
+     "rok": 2019,
+     "seria": 1,
+     "cast": 2,
+     "stiahnute": {
+      "ano": true,
+      "zmenene": 1798473600
+     },
+     "rozpozerane": {
+      "podiel": 0.1,
+      "dlzka": 3120,
+      "zmenene": 1798480200
+     }
+    },
+    {
+     "druh": "film",
+     "tmdb": "movie/990000003",
+     "klucTitulu": "the blue garden|2005",
+     "nazov": "Modrá záhrada",
+     "povodny": "The Blue Garden",
+     "rok": 2005,
+     "stiahnute": {
+      "ano": false,
+      "zmenene": 1798480300
+     },
+     "pozrete": {
+      "ano": false,
+      "zmenene": 1798480400
+     }
+    }
+   ]
+  },
+  {
+   "format": "stav-titulov",
+   "verzia": 1,
+   "zariadenie": "p3v8c1tz",
+   "tituly": [
+    {
+     "klucTitulu": "lipovy med|2012",
+     "pozrete": {
+      "ano": true,
+      "zmenene": 1798477200
+     }
+    },
+    {
+     "druh": "film",
+     "nazov": "Film bez kľúča",
+     "pozrete": {
+      "ano": true,
+      "zmenene": 1798477200
+     }
+    },
+    {
+     "druh": "opera",
+     "tmdb": "movie/990000001",
+     "stiahnute": {
+      "ano": true
+     },
+     "rozpozerane": {
+      "podiel": 1.7,
+      "zmenene": 1798480800
+     },
+     "pozrete": {
+      "ano": true,
+      "zmenene": 1798480740
+     },
+     "nieco": "nové pole"
+    },
+    {
+     "druh": "film",
+     "klucTitulu": "tichy pristav|",
+     "nazov": "Tichý prístav",
+     "rozpozerane": {
+      "podiel": 0.5,
+      "zmenene": 1798479900
+     }
+    },
+    {
+     "druh": "film",
+     "klucTitulu": "modra zahrada|2005",
+     "nazov": "Modrá záhrada",
+     "rok": 2005,
+     "pozrete": {
+      "ano": true,
+      "zmenene": 1798471800
+     }
+    }
+   ]
+  },
+  {
+   "format": "stav-titulov",
+   "verzia": 2,
+   "kedy": 1798480800,
+   "program": "druhy",
+   "zariadenie": "k7m2q9xd",
+   "tituly": [
+    {
+     "druh": "film",
+     "tmdb": "movie/990000001",
+     "pozrete": {
+      "stav": "cele",
+      "zmenene": 1798477200
+     }
+    }
+   ]
+  },
+  {
+   "format": "stav-titulov",
+   "verzia": 1,
+   "zariadenie": "a1a1a1a1",
+   "tituly": [
+    {
+     "druh": "film",
+     "klucTitulu": "the blue garden|2005",
+     "nazov": "Modrá záhrada",
+     "povodny": "The Blue Garden",
+     "rok": 2005,
+     "chcem": {
+      "ano": true,
+      "zmenene": 1798475800
+     }
+    }
+   ]
+  },
+  {
+   "format": "stav-titulov",
+   "verzia": 1,
+   "zariadenie": "b2b2b2b2",
+   "tituly": [
+    {
+     "druh": "film",
+     "klucTitulu": "modra zahrada|2005",
+     "nazov": "Modrá záhrada",
+     "rok": 2005,
+     "pozrete": {
+      "ano": true,
+      "zmenene": 1798477800
+     }
+    }
+   ]
+  },
+  {
+   "format": "stav-titulov",
+   "verzia": 1,
+   "zariadenie": "c3c3c3c3",
+   "tituly": [
+    {
+     "druh": "film",
+     "klucTitulu": "the blue garden|2005",
+     "nazov": "The Blue Garden",
+     "rok": 2005,
+     "pozrete": {
+      "ano": false,
+      "zmenene": 1798479800
+     }
+    },
+    {
+     "druh": "serial",
+     "klucTitulu": "modra zahrada|2005",
+     "klucCasti": "modra zahrada|2005#1x1",
+     "nazov": "Modrá záhrada",
+     "rok": 2005,
+     "seria": 1,
+     "cast": 1,
+     "pozrete": {
+      "ano": true,
+      "zmenene": 1798478800
+     }
+    }
+   ]
+  }
+ ],
+ "vysledky": [
+  {
+   "tituly": [
+    {
+     "tmdb": "movie/990000001",
+     "imdb": "tt99000001",
+     "klucTitulu": "lipovy med|2012",
+     "nazov": "Lipový med",
+     "rok": 2012,
+     "druh": "film",
+     "stiahnute": {
+      "ano": true,
+      "zmenene": 1798390800
+     },
+     "pozrete": {
+      "ano": true,
+      "zmenene": 1798477200
+     }
+    },
+    {
+     "klucTitulu": "strazca majaka|1987",
+     "nazov": "Strážca majáka",
+     "rok": 1987,
+     "druh": "film",
+     "chcem": {
+      "ano": true,
+      "zmenene": 1798400800
+     },
+     "rozpozerane": {
+      "podiel": 0.42,
+      "dlzka": 5400,
+      "zmenene": 1798479000
+     }
+    },
+    {
+     "tmdb": "tv/990000002",
+     "klucTitulu": "dolina vetrov|2019",
+     "klucCasti": "dolina vetrov|2019#1x2",
+     "nazov": "Dolina vetrov",
+     "rok": 2019,
+     "seria": 1,
+     "cast": 2,
+     "druh": "serial",
+     "stiahnute": {
+      "ano": true,
+      "zmenene": 1798473600
+     },
+     "rozpozerane": {
+      "podiel": 0.1,
+      "dlzka": 3120,
+      "zmenene": 1798480200
+     }
+    },
+    {
+     "tmdb": "movie/990000003",
+     "klucTitulu": "the blue garden|2005",
+     "nazov": "Modrá záhrada",
+     "povodny": "The Blue Garden",
+     "rok": 2005,
+     "druh": "film",
+     "stiahnute": {
+      "ano": false,
+      "zmenene": 1798480300
+     },
+     "pozrete": {
+      "ano": false,
+      "zmenene": 1798480400
+     }
+    }
+   ],
+   "vynechane": 0
+  },
+  {
+   "tituly": [
+    {
+     "klucTitulu": "lipovy med|2012",
+     "pozrete": {
+      "ano": true,
+      "zmenene": 1798477200
+     }
+    },
+    {
+     "tmdb": "movie/990000001",
+     "pozrete": {
+      "ano": true,
+      "zmenene": 1798480740
+     }
+    },
+    {
+     "klucTitulu": "tichy pristav|",
+     "nazov": "Tichý prístav",
+     "druh": "film",
+     "rozpozerane": {
+      "podiel": 0.5,
+      "zmenene": 1798479900
+     }
+    },
+    {
+     "klucTitulu": "modra zahrada|2005",
+     "nazov": "Modrá záhrada",
+     "rok": 2005,
+     "druh": "film",
+     "pozrete": {
+      "ano": true,
+      "zmenene": 1798471800
+     }
+    }
+   ],
+   "vynechane": 1
+  },
+  {
+   "odmietnute": "Súbor je z novšej verzie programu."
+  },
+  {
+   "tituly": [
+    {
+     "klucTitulu": "the blue garden|2005",
+     "nazov": "Modrá záhrada",
+     "povodny": "The Blue Garden",
+     "rok": 2005,
+     "druh": "film",
+     "chcem": {
+      "ano": true,
+      "zmenene": 1798475800
+     }
+    }
+   ],
+   "vynechane": 0
+  },
+  {
+   "tituly": [
+    {
+     "klucTitulu": "modra zahrada|2005",
+     "nazov": "Modrá záhrada",
+     "rok": 2005,
+     "druh": "film",
+     "pozrete": {
+      "ano": true,
+      "zmenene": 1798477800
+     }
+    }
+   ],
+   "vynechane": 0
+  },
+  {
+   "tituly": [
+    {
+     "klucTitulu": "the blue garden|2005",
+     "nazov": "The Blue Garden",
+     "rok": 2005,
+     "druh": "film",
+     "pozrete": {
+      "ano": false,
+      "zmenene": 1798479800
+     }
+    },
+    {
+     "klucTitulu": "modra zahrada|2005",
+     "klucCasti": "modra zahrada|2005#1x1",
+     "nazov": "Modrá záhrada",
+     "rok": 2005,
+     "seria": 1,
+     "cast": 1,
+     "druh": "serial",
+     "pozrete": {
+      "ano": true,
+      "zmenene": 1798478800
+     }
+    }
+   ],
+   "vynechane": 0
+  }
+ ],
+ "spolu": [
+  {
+   "subory": [
+    0,
+    1
+   ],
+   "tituly": [
+    {
+     "tmdb": "movie/990000001",
+     "imdb": "tt99000001",
+     "klucTitulu": "lipovy med|2012",
+     "druh": "film",
+     "nazov": "Lipový med",
+     "rok": 2012,
+     "pozrete": {
+      "ano": true,
+      "zmenene": 1798480740
+     },
+     "stiahnute": {
+      "ano": true,
+      "zmenene": 1798390800
+     }
+    },
+    {
+     "tmdb": "tv/990000002",
+     "klucTitulu": "dolina vetrov|2019",
+     "klucCasti": "dolina vetrov|2019#1x2",
+     "druh": "serial",
+     "nazov": "Dolina vetrov",
+     "rok": 2019,
+     "seria": 1,
+     "cast": 2,
+     "rozpozerane": {
+      "podiel": 0.1,
+      "dlzka": 3120,
+      "zmenene": 1798480200
+     },
+     "stiahnute": {
+      "ano": true,
+      "zmenene": 1798473600
+     }
+    },
+    {
+     "tmdb": "movie/990000003",
+     "klucTitulu": "the blue garden|2005",
+     "druh": "film",
+     "nazov": "Modrá záhrada",
+     "povodny": "The Blue Garden",
+     "rok": 2005,
+     "pozrete": {
+      "ano": false,
+      "zmenene": 1798480400
+     }
+    },
+    {
+     "klucTitulu": "strazca majaka|1987",
+     "druh": "film",
+     "nazov": "Strážca majáka",
+     "rok": 1987,
+     "chcem": {
+      "ano": true,
+      "zmenene": 1798400800
+     },
+     "rozpozerane": {
+      "podiel": 0.42,
+      "dlzka": 5400,
+      "zmenene": 1798479000
+     }
+    },
+    {
+     "klucTitulu": "tichy pristav|",
+     "druh": "film",
+     "nazov": "Tichý prístav",
+     "rozpozerane": {
+      "podiel": 0.5,
+      "zmenene": 1798479900
+     }
+    }
+   ]
+  },
+  {
+   "subory": [
+    3,
+    4,
+    5
+   ],
+   "tituly": [
+    {
+     "klucTitulu": "the blue garden|2005",
+     "druh": "film",
+     "nazov": "Modrá záhrada",
+     "povodny": "The Blue Garden",
+     "rok": 2005,
+     "pozrete": {
+      "ano": false,
+      "zmenene": 1798479800
+     },
+     "chcem": {
+      "ano": true,
+      "zmenene": 1798475800
+     }
+    },
+    {
+     "klucTitulu": "modra zahrada|2005",
+     "klucCasti": "modra zahrada|2005#1x1",
+     "druh": "serial",
+     "nazov": "Modrá záhrada",
+     "rok": 2005,
+     "seria": 1,
+     "cast": 1,
+     "pozrete": {
+      "ano": true,
+      "zmenene": 1798478800
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,4 @@
+# Skúšobné kľúče z OpenSSL 3.5.10, iba na testy. Súkromné časti sú zahodené.
+odtlacok=3590-11b8-caa4-78b0
+p384=045fd32f85253984e26cdf3b991432870f3f0a354f2be9c26fd65c35e0358040900c6f7dfacc4ea933d99bc0b91f6c12d78c84a786cb117e5bb9602dc952219aa2ea0ceecb6e60732e984d9af3089c871c290d0d63a53ae785bfee3987669796a7
+slhdsa=b1c5a18d39f953ff1b7d304f4ccccad85fb7d4bdbaff882aecda453ea9682196

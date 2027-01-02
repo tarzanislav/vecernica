@@ -45,7 +45,7 @@ export function klucMena(s: Stanica): string {
   const znama = rozpoznajStanicu({ nazov: s.nazov, tvgId: s.id })?.id;
   return znama ? znama : `${klucNazvu(s.nazov).replace(/\b(f?hd|uhd|4k|sd|hevc)\b/g, '').replace(/\s+/g, ' ').trim()}|${s.krajina ?? ''}`;
 }
-const DOPLNKY = ['krajiny', 'povodny', 'podnazov', 'rok', 'opis', 'ludia', 'hodnotenie', 'dlzkaFilmu', 'seria', 'cast', 'premiera', 'nazivo', 'titulky', 'audiokomentar', 'tmdb', 'imdb', 'odkaz'] as const;
+const DOPLNKY = ['krajiny', 'povodny', 'podnazov', 'rok', 'opis', 'ludia', 'hodnotenie', 'dlzkaFilmu', 'seria', 'cast', 'premiera', 'nazivo', 'titulky', 'audiokomentar', 'povodneZnenie', 'tmdb', 'imdb', 'odkaz'] as const;
 
 /**
  * Spojí programy z viacerých zdrojov do jedného. Prvý zdroj má prednosť:
@@ -151,7 +151,7 @@ export function citajJsonProgramu(text: string): { program: Program; vynechane: 
   const relacie: Relacia[] = [];
   const texty = ['povodny', 'podnazov', 'opis', 'tmdb', 'imdb'] as const;
   const cisla = ['rok', 'hodnotenie', 'dlzkaFilmu', 'seria', 'cast'] as const;
-  const znaky = ['premiera', 'nazivo', 'titulky', 'audiokomentar'] as const;
+  const znaky = ['premiera', 'nazivo', 'titulky', 'audiokomentar', 'povodneZnenie'] as const;
   for (const x of Array.isArray(o.relacie) ? o.relacie as Record<string, unknown>[] : []) {
     if (!jeText(x?.stanica) || !ids.has(x.stanica) || !jeText(x.nazov) || !Number.isFinite(x.od) || !Number.isFinite(x.do) || (x.do as number) <= (x.od as number)) { vynechane++; continue; }
     const r: Relacia = {

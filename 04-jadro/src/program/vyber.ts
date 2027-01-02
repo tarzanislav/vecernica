@@ -53,8 +53,8 @@ export function zlozVyber(relacie: Iterable<Relacia>, stanice: Stanica[]): Vybra
   });
 }
 
-export function zapisVyber(relacie: Iterable<Relacia>, stanice: Stanica[]): string {
-  return `${JSON.stringify({ format: FORMAT_VYBERU, verzia: VERZIA_VYBERU, relacie: zlozVyber(relacie, stanice).map((v) => ({ ...v, od: Math.round(v.od / 1000), do: Math.round(v.do / 1000) })) }, null, 1)}\n`;
+export function zapisVyber(relacie: Iterable<Relacia>, stanice: Stanica[], zariadenie?: string): string {
+  return `${JSON.stringify({ format: FORMAT_VYBERU, verzia: VERZIA_VYBERU, ...(zariadenie ? { zariadenie } : {}), relacie: zlozVyber(relacie, stanice).map((v) => ({ ...v, od: Math.round(v.od / 1000), do: Math.round(v.do / 1000) })) }, null, 1)}\n`;
 }
 
 /** Neznáme polia sa preskočia, chybné záznamy sa vynechajú a spočítajú. */

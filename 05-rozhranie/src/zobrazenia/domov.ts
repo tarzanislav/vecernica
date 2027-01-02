@@ -7,7 +7,8 @@ import { panelPocasia } from '../pocasie.ts';
 import { h, vymen } from '../prvky/html.ts';
 import { ikona, IKONA_DRUHU, triedaObrazu } from '../prvky/kresba.ts';
 import { jeChcene, riadok, vaha } from '../prvky/spolocne.ts';
-import { nazovStanice, p, polnocDna, radar, volby, zmeskane } from '../stav.ts';
+import { obsahStahovania } from '../stahovanie.ts';
+import { mnozinaTitulov, nazovStanice, p, pocetTitulov, polnocDna, radar, volby, zmeskane } from '../stav.ts';
 import { vetaZmeny, vetyStretov, zmeny } from '../zmeny.ts';
 import { vytlacTyzden } from './stena.ts';
 import { uvod } from './uvod.ts';
@@ -65,8 +66,14 @@ function mojZoznam(): HTMLElement {
   return dlazdica('zoznam2', 'Z tvojho Chcem vidieť',
     r.map((x) => riadok(x, { den: true, vyhovuje: true })), vetyStretov(vsetko.slice(0, 12)).slice(0, 2),
     islo.length > 0 && [h('h4', {}, 'Už išlo'), islo.map((x) => riadok(x, { den: true, vyhovuje: true }))],
-    !r.length && !islo.length && [h('p', {}, volby.chcem.length ? 'Nič z tvojho zoznamu sa v najbližších dňoch nevysiela.' : 'Keď si pri filme alebo seriáli ťukneš na Chcem vidieť, tu uvidíš, kedy pôjde.'),
+    !r.length && !islo.length && [h('p', {}, mnozinaTitulov('chcem').size || pocetTitulov('chcem') ? 'Nič z tvojho zoznamu sa v najbližších dňoch nevysiela.' : 'Keď si pri filme alebo seriáli ťukneš na Chcem vidieť, tu uvidíš, kedy pôjde.'),
       h('button', { class: 'odkaz', onclick: pohlad('temy') }, 'Vybrať si v Témach')]);
+}
+
+/** Iba kým má čo ukázať, čiže keď si označené relácie prevzal iný program. */
+function stahovanie(): HTMLElement | false {
+  const v = obsahStahovania();
+  return v && dlazdica('stahovanie', 'Sťahovanie', v);
 }
 
 /** Výpočty z celého programu sa opakujú najviac raz za hodinu alebo po zmene programu. */
@@ -97,11 +104,11 @@ const cislo = (n: number) => n.toLocaleString('sk-SK');
 function cisla(): HTMLElement {
   const { cisla: c } = vypocty(), spolu = c.hodiny.reduce((a, x) => a + x.hodin, 0) || 1, najviac = c.hodiny[0]?.hodin || 1;
   const udaje: [string, number][] = [['staníc', c.stanic], ['relácií', c.relacii], ['filmov', c.filmov], ['častí seriálov', c.casti]];
-  const moje = ([['v Chcem vidieť', volby.chcem.length], ['videných', volby.videne.length], ['dní v archíve', ulozene.size]] as [string, number][]).filter(([, n]) => n > 0);
+  const moje = ([['v Chcem vidieť', pocetTitulov('chcem')], ['videných', pocetTitulov('videne')], ['dní v archíve', ulozene.size]] as [string, number][]).filter(([, n]) => n > 0);
   return dlazdica('cisla', 'Dnešný program v číslach',
     h('dl', { class: 'velkeCisla' }, udaje.map(([n, x]) => h('div', {}, h('dt', {}, n), h('dd', {}, cislo(x))))),
     h('h4', {}, 'Hodiny vysielania podľa druhu'),
-    h('ul', { class: 'pruhy' }, c.hodiny.map(({ druh, hodin }) => h('li', {}, h('span', {}, ikona(IKONA_DRUHU[druh]), nazovDruhu(druh)), h('i', { 'aria-hidden': 'true', style: `--k:${(hodin / najviac).toFixed(3)}` }), h('b', {}, `${cislo(Math.round(hodin))} h`), h('small', {}, `${Math.round((hodin / spolu) * 100)} %`)))),
+    h('ul', { class: 'pruhy' }, c.hodiny.map(({ druh, hodin }) => h('li', {}, h('span', {}, ikona(IKONA_DRUHU[druh]), druh === 'zabava' ? 'Ostatné' : nazovDruhu(druh)), h('i', { 'aria-hidden': 'true', style: `--k:${(hodin / najviac).toFixed(3)}` }), h('b', {}, `${cislo(Math.round(hodin))} h`), h('small', {}, `${Math.round((hodin / spolu) * 100)} %`)))),
     moje.length > 0 && h('p', { class: 'mojeCisla' }, 'Ty máš ', moje.map(([n, x], i) => [i > 0 && (i === moje.length - 1 ? ' a ' : ', '), h('b', {}, cislo(x)), ` ${n}`]), '.'));
 }
 
@@ -119,5 +126,5 @@ function odkazy(): HTMLElement {
 }
 
 export function domov(): HTMLElement {
-  return h('div', { class: 'domov' }, vrch(), uvod(), h('div', { class: 'dlazdice' }, zmenene(), bezi(), mojZoznam(), zaujimave(), cisla(), odkazy()));
+  return h('div', { class: 'domov' }, vrch(), uvod(), h('div', { class: 'dlazdice' }, zmenene(), bezi(), mojZoznam(), zaujimave(), stahovanie(), cisla(), odkazy()));
 }

@@ -1,19 +1,82 @@
 // SPDX-License-Identifier: Apache-2.0
 //! Relácie, ktoré divák označil na stiahnutie, sa uložia ako súbor do priečinka, odkiaľ si ich
-//! vezme iný program. Formát `vyber-relacii` opisuje `03-data/ROZHRANIE.md`.
+//! vezme iný program. V tom istom priečinku si programy odovzdajú aj moje stanice, stav titulov
+//! a odporúčania. Formáty opisuje `03-data/ROZHRANIE.md`.
 
+use std::collections::hash_map::DefaultHasher;
 use std::fs;
+use std::hash::{Hash as _, Hasher as _};
+use std::io::{self, Read as _};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use serde::Serialize;
-use serde_json::Value;
+use serde_json::{Value, json};
 
 use crate::Hodiny;
 
 /// Podpriečinok, z ktorého si relácie berie iný program.
 const NA_STIAHNUTIE: &str = "Na stiahnutie";
+/// Sem ten program píše, čo s nimi urobil. My súbor iba čítame, formát je `stav-relacii`.
+const SUBOR_STAVU: &str = "stav-relacii.json";
 const NAJVIAC: usize = 1024 * 1024;
+/// Stav piatich tisíc titulov je v jednom súbore.
+const NAJVIAC_TITULY: usize = 4 * 1024 * 1024;
+/// Koniec mien súborov, ktoré píšeme my. Cudzie iba čítame.
+const NAS: &str = "-vecernica.json";
+
+/// Čo si programy odovzdávajú tak, že každý píše vlastný súbor.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Druh {
+    Stanice,
+    Tituly,
+    Odporucania,
+}
+
+impl Druh {
+    pub fn precitaj(meno: &str) -> Option<Self> {
+        [Self::Stanice, Self::Tituly, Self::Odporucania].into_iter().find(|d| d.format() == meno)
+    }
+    fn format(self) -> &'static str {
+        match self {
+            Self::Stanice => "moje-stanice",
+            Self::Tituly => "stav-titulov",
+            Self::Odporucania => "odporucania",
+        }
+    }
+    fn najviac(self) -> usize {
+        if self == Self::Tituly { NAJVIAC_TITULY } else { NAJVIAC }
+    }
+    /// Meno nášho súboru, alebo nič, keď to nie je celý súbor tohto formátu.
+    fn nas_subor(self, v: &Value) -> Option<String> {
+        let zoznam = |pole: &str| v[pole].as_array().is_some_and(|s| s.iter().all(Value::is_object));
+        let format = self.format();
+        match self {
+            _ if v["verzia"] != 1 => None,
+            Self::Stanice => (v["zmenene"].is_u64() && zoznam("stanice")).then(|| format!("{format}{NAS}")),
+            Self::Tituly => (v["zariadenie"].is_string() && zoznam("tituly")).then(|| format!("{format}{NAS}")),
+            Self::Odporucania => {
+                let zostava = v["zostava"].as_str().filter(|z| ["plagaty", "jedalnicek", "tyzden"].contains(z))?;
+                (v["vytvorene"].is_u64() && zoznam("relacie")).then(|| format!("{format}-{zostava}{NAS}"))
+            }
+        }
+    }
+}
+/// Viac programov naraz nečakáme, zvyšok sa preskočí.
+const NAJVIAC_PROGRAMOV: usize = 8;
+
+/// Prečíta malý súbor. Väčší než dovolený nevráti celý, preto sa neprečíta ako JSON.
+fn citaj(cesta: &Path, najviac: usize) -> io::Result<Vec<u8>> {
+    let mut telo = Vec::new();
+    fs::File::open(cesta)?.take(najviac as u64 + 1).read_to_end(&mut telo)?;
+    Ok(telo)
+}
+
+/// JSON daného formátu, alebo nič.
+fn format(telo: &[u8], nazov: &str, najviac: usize) -> Option<Value> {
+    let v: Value = (telo.len() <= najviac).then(|| serde_json::from_slice(telo).ok()).flatten()?;
+    (v["format"] == nazov).then_some(v)
+}
 
 /// Čo o priečinkoch vie iba systém.
 pub trait Priecinky: Send + Sync {
@@ -65,7 +128,7 @@ impl Vyber {
 
     fn zapamataj(&self, p: &Path) -> Result<Stav, String> {
         let text = p.to_str().filter(|_| p.is_absolute()).ok_or("Tento priečinok sa nedá použiť.")?;
-        crate::zapis(&self.volba, text.as_bytes()).map_err(|_| "Priečinok sa nepodarilo zapamätať.")?;
+        crate::zapis_trvalo(&self.volba, text.as_bytes()).map_err(|_| "Priečinok sa nepodarilo zapamätať.")?;
         Ok(self.stav())
     }
 
@@ -86,6 +149,46 @@ impl Vyber {
         }
     }
 
+    /// Čo s výberom urobil program, ktorý si ho prevzal. Nič, kým súbor nie je alebo to nie je on.
+    pub fn stav_relacii(&self) -> Option<Vec<u8>> {
+        let telo = citaj(&self.nastaveny()?.join(SUBOR_STAVU), NAJVIAC).ok()?;
+        format(&telo, "stav-relacii", NAJVIAC).map(|_| telo)
+    }
+
+    /// Súbory jedného druhu od iných programov. Nič, kým sa od poslednej značky nezmenili,
+    /// takže sa na ne dá pýtať často. Čas priečinka nestačí, na niektorých diskoch sa nemení.
+    pub fn cudzie(&self, druh: Druh, znacka: &str) -> Option<Value> {
+        let zaciatok = format!("{}-", druh.format());
+        let mut subory: Vec<_> = fs::read_dir(self.nastaveny()?).into_iter().flatten().flatten()
+            .filter_map(|p| Some((p.file_name().into_string().ok()?, p)))
+            .filter(|(m, _)| m.starts_with(&zaciatok) && m.ends_with(".json") && !m.ends_with(NAS))
+            .filter_map(|(m, p)| { let o = p.metadata().ok()?; o.is_file().then(|| (m, o.len(), o.modified().ok(), p.path())) })
+            .collect();
+        subory.sort();
+        subory.truncate(NAJVIAC_PROGRAMOV);
+        let mut odtlacok = DefaultHasher::new();
+        subory.hash(&mut odtlacok);
+        let nova = format!("{:016x}", odtlacok.finish());
+        if nova == znacka {
+            return None;
+        }
+        let obsah: Vec<_> = subory.iter().map(|(_, _, _, cesta)| citaj(cesta, druh.najviac())).collect();
+        // Súbor, ktorý práve drží iný program, sa skúsi nabudúce znova.
+        let vsetky = obsah.iter().all(Result::is_ok);
+        let v: Vec<Value> = obsah.iter().flatten().filter_map(|t| format(t, druh.format(), druh.najviac())).collect();
+        Some(json!({ "znacka": if vsetky { nova.as_str() } else { "" }, "subory": v }))
+    }
+
+    /// Zapíše náš súbor daného druhu. Rovnaký obsah sa znova nepíše, aby iný program nehľadal zmenu.
+    pub fn uloz_nas(&self, druh: Druh, telo: &[u8]) -> Result<(), String> {
+        let meno = format(telo, druh.format(), druh.najviac()).and_then(|v| druh.nas_subor(&v)).ok_or("Súbor nemá dohodnutý tvar.")?;
+        let cesta = self.nastaveny().ok_or("Najprv vyber priečinok.")?.join(meno);
+        if citaj(&cesta, druh.najviac()).is_ok_and(|t| t == telo) {
+            return Ok(());
+        }
+        crate::zapis_trvalo(&cesta, telo).map_err(|e| format!("Súbor sa nepodarilo uložiť: {e}."))
+    }
+
     /// Uloží výber ako nový súbor a vráti jeho meno. Staršie súbory nemení ani nemaže.
     pub fn uloz(&self, telo: &[u8]) -> Result<String, String> {
         let zle = "Toto nie je výber relácií.";
@@ -100,7 +203,7 @@ impl Vyber {
             .map(|i| if i == 1 { format!("{zaklad}.json") } else { format!("{zaklad}-{i}.json") })
             .find(|m| !priecinok.join(m).exists())
             .ok_or("Súbor sa nepodarilo uložiť.")?;
-        crate::zapis(&priecinok.join(&meno), telo).map_err(|e| format!("Súbor sa nepodarilo uložiť: {e}."))?;
+        crate::zapis_trvalo(&priecinok.join(&meno), telo).map_err(|e| format!("Súbor sa nepodarilo uložiť: {e}."))?;
         Ok(meno)
     }
 }
@@ -181,6 +284,95 @@ pub(crate) mod skusky {
         assert_eq!(v.zmen().unwrap().priecinok, cudzi.to_string_lossy());
         v.uloz(DOBRY).unwrap();
         assert_eq!(fs::read_dir(&cudzi).unwrap().count(), 1);
+    }
+
+    #[test]
+    fn stav_od_ineho_programu_sa_iba_cita() {
+        let d = priecinok();
+        let v = Vyber::novy(d.0.join("nastavenie.txt"), Arc::new(Vymyslene { videa: Some(d.0.clone()), vyberie: Mutex::default() }), rucne_hodiny().0);
+        let cesta = PathBuf::from(v.stav().priecinok);
+        fs::create_dir_all(&cesta).unwrap();
+        let subor = cesta.join(SUBOR_STAVU);
+        let dobry = br#"{"format":"stav-relacii","verzia":1,"relacie":[]}"#;
+        fs::write(&subor, dobry).unwrap();
+        assert!(v.stav_relacii().is_none(), "priečinok divák ešte nepotvrdil");
+        v.potvrd().unwrap();
+        assert_eq!(v.stav_relacii().as_deref(), Some(&dobry[..]));
+        v.uloz(DOBRY).unwrap();
+        assert_eq!(fs::read(&subor).unwrap(), dobry, "uloženie výberu stav nemení");
+        for zly in [&b""[..], b"nic", b"[]", br#"{"format":"iny"}"#, &vec![b' '; NAJVIAC + 1]] {
+            fs::write(&subor, zly).unwrap();
+            assert!(v.stav_relacii().is_none());
+        }
+        fs::remove_file(&subor).unwrap();
+        assert!(v.stav_relacii().is_none());
+    }
+
+    #[test]
+    fn moje_stanice_vo_vlastnych_suboroch() {
+        let d = priecinok();
+        let v = Vyber::novy(d.0.join("nastavenie.txt"), Arc::new(Vymyslene { videa: Some(d.0.clone()), vyberie: Mutex::default() }), rucne_hodiny().0);
+        let nase = br#"{"format":"moje-stanice","verzia":1,"zmenene":5,"stanice":[{"stanica":"a","nazovStanice":"Javor"}]}"#;
+        assert!(v.uloz_nas(Druh::Stanice, nase).is_err() && v.cudzie(Druh::Stanice, "").is_none(), "priečinok divák ešte nepotvrdil");
+        v.potvrd().unwrap();
+        let cesta = PathBuf::from(v.stav().priecinok);
+        v.uloz_nas(Druh::Stanice, nase).unwrap();
+        assert_eq!(fs::read(cesta.join("moje-stanice-vecernica.json")).unwrap(), nase);
+        assert_eq!(fs::read_dir(&cesta).unwrap().count(), 1, "po uložení neostane rozpísaný súbor");
+        for zly in [&b""[..], b"{}", br#"{"format":"moje-stanice","verzia":2,"zmenene":5,"stanice":[]}"#, br#"{"format":"moje-stanice","verzia":1,"zmenene":-5,"stanice":[]}"#, br#"{"format":"moje-stanice","verzia":1,"zmenene":5,"stanice":["a"]}"#, &vec![b' '; NAJVIAC + 1]] {
+            assert!(v.uloz_nas(Druh::Stanice, zly).is_err());
+        }
+
+        // náš súbor sa medzi cudzími neukáže
+        let bez = v.cudzie(Druh::Stanice, "").unwrap();
+        assert_eq!(bez["subory"], json!([]));
+        let cudzi = br#"{"format":"moje-stanice","verzia":1,"zmenene":9,"stanice":[]}"#;
+        let subor = cesta.join("moje-stanice-druhy.json");
+        fs::write(&subor, cudzi).unwrap();
+        fs::write(cesta.join("moje-stanice-treti.json.nove"), cudzi).unwrap();
+        fs::write(cesta.join("moje-stanice-zly.json"), b"{").unwrap();
+        fs::write(cesta.join("stav-relacii.json"), br#"{"format":"stav-relacii"}"#).unwrap();
+        let s = v.cudzie(Druh::Stanice, bez["znacka"].as_str().unwrap()).unwrap();
+        assert_eq!((s["subory"].as_array().unwrap().len(), &s["subory"][0]["zmenene"]), (1, &json!(9)));
+        let znacka = s["znacka"].as_str().unwrap();
+        assert!(v.cudzie(Druh::Stanice, znacka).is_none(), "bez zmeny sa nič nečíta");
+        v.uloz_nas(Druh::Stanice, nase).unwrap();
+        assert!(v.cudzie(Druh::Stanice, znacka).is_none(), "vlastný zápis nie je cudzia zmena");
+        assert_eq!(fs::read(&subor).unwrap(), cudzi);
+        fs::remove_file(&subor).unwrap();
+        assert_eq!(v.cudzie(Druh::Stanice, znacka).unwrap()["subory"], json!([]));
+    }
+
+    #[test]
+    fn stav_titulov_a_odporucania() {
+        let d = priecinok();
+        let v = Vyber::novy(d.0.join("nastavenie.txt"), Arc::new(Vymyslene { videa: Some(d.0.clone()), vyberie: Mutex::default() }), rucne_hodiny().0);
+        v.potvrd().unwrap();
+        let cesta = PathBuf::from(v.stav().priecinok);
+        fs::create_dir_all(&cesta).unwrap();
+        let tituly = br#"{"format":"stav-titulov","verzia":1,"zariadenie":"k7m2q9xd","tituly":[]}"#;
+        let plagaty = br#"{"format":"odporucania","verzia":1,"vytvorene":5,"zostava":"plagaty","relacie":[]}"#;
+        v.uloz_nas(Druh::Tituly, tituly).unwrap();
+        v.uloz_nas(Druh::Odporucania, plagaty).unwrap();
+        assert_eq!(fs::read(cesta.join("stav-titulov-vecernica.json")).unwrap(), tituly);
+        assert_eq!(fs::read(cesta.join("odporucania-plagaty-vecernica.json")).unwrap(), plagaty);
+        for (druh, zly) in [
+            (Druh::Tituly, &br#"{"format":"stav-titulov","verzia":1,"tituly":[]}"#[..]),
+            (Druh::Tituly, plagaty),
+            (Druh::Odporucania, br#"{"format":"odporucania","verzia":1,"vytvorene":5,"zostava":"../plagaty","relacie":[]}"#),
+            (Druh::Odporucania, br#"{"format":"odporucania","verzia":1,"zostava":"plagaty","relacie":[]}"#),
+        ] {
+            assert!(v.uloz_nas(druh, zly).is_err());
+        }
+        assert_eq!(v.cudzie(Druh::Tituly, "").unwrap()["subory"], json!([]), "náš súbor sa medzi cudzími neukáže");
+        // jeden súbor môže mať viac ako megabajt
+        let velky = format!(r#"{{"format":"stav-titulov","verzia":1,"zariadenie":"aaaaaaaa","tituly":[{}]}}"#, vec![r#"{"tmdb":"movie/1"}"#; 90_000].join(","));
+        assert!(velky.len() > NAJVIAC);
+        fs::write(cesta.join("stav-titulov-druhy.json"), &velky).unwrap();
+        fs::write(cesta.join("odporucania-tyzden-druhy.json"), plagaty).unwrap();
+        assert_eq!(v.cudzie(Druh::Tituly, "").unwrap()["subory"][0]["tituly"].as_array().unwrap().len(), 90_000);
+        assert_eq!(v.cudzie(Druh::Odporucania, "").unwrap()["subory"].as_array().unwrap().len(), 1);
+        assert_eq!(v.cudzie(Druh::Stanice, "").unwrap()["subory"], json!([]));
     }
 
     #[test]

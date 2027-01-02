@@ -11,7 +11,7 @@ import { hladkaj } from './text.ts';
  * alebo iný program.
  */
 export type Priznak =
-  | 'premiera' | 'nazivo' | 'titulky' | 'audiokomentar'
+  | 'premiera' | 'nazivo' | 'titulky' | 'audiokomentar' | 'povodne'
   | 'nevidene' | 'chcem' | 'oblubene' | 'bezreklam';
 
 export interface Filter {
@@ -38,7 +38,7 @@ export interface Filter {
   skoncitDo?: number;
   /** relácia, ktorá beží v tomto čase dňa (minúty od polnoci) */
   beziV?: number;
-  /** relácia, ktorá beží o toľko minút od teraz */
+  /** relácia, ktorá beží o toľko minút od teraz; záporné číslo znamená, čo bežalo */
   beziO?: number;
   /** dni ako posun od dneška: 0 = dnes, 1 = zajtra, -1 = včera; stačí jeden */
   dni?: number[];
@@ -122,11 +122,14 @@ function hladanyText(r: Relacia): string {
   return v;
 }
 
+const POVODNE_V_OPISE = / (?:povodnom|puvodnim|originalnom|originalnim) znen/;
+
 function vPriznaku(r: Relacia, p: Priznak, k: Kontext): boolean {
   return p === 'nevidene' ? !jeVMnozine(r, k.videne)
     : p === 'chcem' ? k.chcem.has(klucTitulu(r))
     : p === 'oblubene' ? k.oblubeneStanice.has(r.stanica)
     : p === 'bezreklam' ? odhadReklam(r)?.typ === 'bez-reklam'
+    : p === 'povodne' ? r.povodneZnenie === true || POVODNE_V_OPISE.test(hladanyText(r))
     : r[p] === true;
 }
 

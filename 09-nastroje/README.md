@@ -8,8 +8,7 @@
 - `strazca.mjs`, `git-hooks`: git odmietne súkromné EPG, zoznamy a prístupy
 - `zapni-strazcu.mjs`: zapne strážcu po `npm install`
 - `licencie-kniznic.mjs`: zoberie licencie knižníc v programe pre počítač
-- `vytvor-kluce.ps1`: raz vytvorí podpisové kľúče vlastníka
-- `podpis-vydania.mjs`, `skuska-instalacie.ps1`, `skuska-klucov.ps1`: podpis a skúšky vydania, spúšťa ich GitHub
+- `skuska-instalacie.ps1`: skúška inštalátora, spúšťa ju GitHub
 
 ## Strážca súkromia
 

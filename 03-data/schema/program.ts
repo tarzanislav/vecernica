@@ -44,6 +44,8 @@ export interface Relacia {
   nazivo?: boolean;
   titulky?: boolean;
   audiokomentar?: boolean;
+  /** Vysiela sa v pôvodnom znení, bez dabingu. */
+  povodneZnenie?: boolean;
   /** napríklad movie/603 alebo tv/1396 */
   tmdb?: string;
   /** napríklad tt0133093 */

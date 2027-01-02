@@ -2,10 +2,11 @@
 import type { Relacia } from '../../../03-data/schema/program.ts';
 import { hhmm, kalendar, klucTitulu, odhadReklam, pozvanka, zlozVecer, zviaz } from '../../../04-jadro/index.ts';
 import type { Povaha } from '../../../04-jadro/index.ts';
-import { h, oznam, ulozSubor, znacka } from '../prvky/html.ts';
+import { jeSiroko } from '../miery.ts';
+import { h, oznam, ulozSubor, vymen, znacka } from '../prvky/html.ts';
 import { ikona, prazdnyStav } from '../prvky/kresba.ts';
 import { cislo, denSlovom, jeChcene, jeVidene, menoStanice, minuty, popisPreCitacku, riadok, trvanie, udaje, vaha } from '../prvky/spolocne.ts';
-import { jeZhoda, nazovStanice, okno, p, polnocDna, prepni, sitoObdobia, uloz, volby, vOkne } from '../stav.ts';
+import { jeZhoda, nazovStanice, okno, p, polnocDna, prepniStanicu, sitoObdobia, uloz, volby, vOkne } from '../stav.ts';
 import { inde, uvod } from './uvod.ts';
 
 const MIN = 60_000;
@@ -31,9 +32,9 @@ export function teraz(): HTMLElement {
     const obl = volby.oblubene.includes(s.id);
     return [{ obl, e: h('article', { class: `karta${sedi ? '' : ' mimo'}`, 'data-druh': r.druh },
       h('header', {}, h('h3', {}, menoStanice(s)),
-        h('button', { class: 'hviezda', 'aria-pressed': String(obl), 'aria-label': `${s.nazov} v Mojom programe`, onclick: (e: Event) => { prepni('oblubene', s.id); prekresli(e); } }, obl ? '★' : '☆')),
+        h('button', { class: 'hviezda', 'aria-pressed': String(obl), 'aria-label': `${s.nazov} v Mojom programe`, onclick: (e: Event) => { prepniStanicu(s.id); prekresli(e); } }, obl ? '★' : '☆')),
       h('button', { class: `hlavna v${vaha(r)}`, 'data-relacia': r.id, 'aria-label': popisPreCitacku(r) },
-        h('span', { class: 'v' }, h('b', {}, zviaz(r.nazov)), h('small', {}, znacka(r.druh), `${hhmm(r.od)}–${hhmm(r.do)} · ${udaje(r).join(' · ')}`),
+        h('span', { class: 'v' }, h('b', {}, zviaz(r.nazov)), h('small', {}, znacka(r.druh), [`${hhmm(r.od)}–${hhmm(r.do)}`, ...udaje(r)].join(' · ')),
         h('span', { class: 'priebeh', style: `--k:${((p.teraz - r.od) / (r.do - r.od)).toFixed(3)}` }), h('span', { class: 'nastup' }, nastup(r)))),
       dalej.map((d) => riadok(d, { stanica: false }))) }];
   });
@@ -52,32 +53,41 @@ export function stlpce(): HTMLElement {
   const vsetky = p.stanice.map((s) => ({ s, z: vOkne(s.id, o).filter((r) => (p.den !== 0 || r.do > p.teraz) && (!volby.lenZhody || jeZhoda(r))) })).filter((x) => x.z.length);
   const v = vsetky.slice(0, stlpcov);
   if (!v.length) return h('section', {}, prazdnyStav('Požiadavke v tomto dni nič nevyhovuje.'));
-  const pasy = new Map<string, { nazov: string; ikona: string; od: number; bunky: Relacia[][] }>();
+  const pasy = new Map<string, { nazov: string; kratko: string; iny: string; ikona: string; od: number; bunky: Relacia[][] }>();
   v.forEach(({ z }, i) => z.forEach((r) => {
     const bezi = r.od <= p.teraz && p.teraz < r.do;
     const hod = new Date(r.od).getHours();
     const cast = CASTI.findLast(([od]) => hod >= od)!;
     const den = new Date(r.od).setHours(0, 0, 0, 0);
     const kluc = bezi ? 'teraz' : `${den}|${cast[0]}`;
-    if (!pasy.has(kluc)) pasy.set(kluc, { ikona: bezi ? 'teraz' : cast[2], nazov: bezi ? 'Práve beží' : p.den === 0 && den > polnocDna(0) ? `${cast[1]}, ${denSlovom(r.od)}` : cast[1], od: bezi ? 0 : den + cast[0] * 3_600_000, bunky: v.map(() => []) });
+    const iny = !bezi && p.den === 0 && den > polnocDna(0) ? denSlovom(r.od) : '', kratko = bezi ? 'Práve beží' : cast[1];
+    if (!pasy.has(kluc)) pasy.set(kluc, { ikona: bezi ? 'teraz' : cast[2], kratko, iny, nazov: iny ? `${kratko}, ${iny}` : kratko, od: bezi ? 0 : den + cast[0] * 3_600_000, bunky: v.map(() => []) });
     pasy.get(kluc)!.bunky[i].push(r);
   }));
   const zoradene = [...pasy.values()].sort((a, b) => a.od - b.od);
   const polozka = (r: Relacia) => {
-    const bezi = r.od <= p.teraz && p.teraz < r.do;
+    const bezi = r.od <= p.teraz && p.teraz < r.do, podrobnosti = udaje(r);
     return h('button', { class: `polozka v${vaha(r)}${jeZhoda(r) ? '' : ' mimo'}${jeVidene(r) ? ' videne' : ''}`, 'data-relacia': r.id, 'data-druh': r.druh, 'aria-label': popisPreCitacku(r) },
       h('span', { class: 'v' }, h('time', {}, hhmm(r.od)),
       h('span', {}, h('b', {}, zviaz(r.nazov)), bezi && h('span', { class: 'priebeh', style: `--k:${((p.teraz - r.od) / (r.do - r.od)).toFixed(3)}` }),
-        (volby.podrobne || vaha(r) === 3) && h('small', {}, znacka(r.druh), udaje(r).join(' · ')),
+        (volby.podrobne || vaha(r) === 3) && podrobnosti.length > 0 && h('small', {}, r.druh !== 'zabava' && znacka(r.druh), podrobnosti.join(' · ')),
         volby.podrobne && r.opis && vaha(r) > 0 && h('span', { class: 'opis' }, r.opis))));
   };
   const useky = zoradene.map((x) => [h('h3', { class: 'pas-dna' }, h('span', {}, x.nazov)), x.bunky.map((b) => h('div', { class: `bunka${x.od === 0 ? ' teraz' : ''}` }, b.map(polozka)))] as const);
   const mriezka = h('div', { class: 'stlpce', tabindex: 0, 'aria-label': 'Program po staniciach', style: `--n:${v.length}` },
-    h('div', { class: 'roh' }), v.map(({ s }) => h('h3', { class: 'hlavicka' }, menoStanice(s))), useky.map(([a, b]) => [a, b]));
+    h('div', { class: 'roh' }), v.map(({ s }) => h('h3', { class: `hlavicka${v.length > 5 && s.nazov.length > 14 ? ' dlha' : ''}${v.length > 5 && s.nazov.length > 18 ? ' prilis' : ''}`, title: s.nazov }, menoStanice(s))), useky.map(([a, b]) => [a, b]));
+  const skoc = (i: number) => () => mriezka.scrollTo({ top: i === 0 ? 0 : useky[i][0].offsetTop - (mriezka.firstElementChild as HTMLElement).offsetHeight, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  const podrobnost = () => ([['Podrobne', true], ['Stručne', false]] as const).map(([n, hodnota]) => h('button', { class: 'tl', 'aria-pressed': String(volby.podrobne === hodnota), onclick: () => { volby.podrobne = hodnota; uloz(); document.dispatchEvent(new CustomEvent('prekresli')); } }, n));
+  // Na šírku sú časti dňa pri dňoch a podrobnosť pri skupinách, program tak začína o dva riadky vyššie.
+  const siroko = jeSiroko(), prvyIny = zoradene.findIndex((x) => x.iny);
+  if (siroko) {
+    vymen(document.getElementById('casti')!, zoradene.map((x, i) => [i === prvyIny && h('small', { 'aria-hidden': 'true' }, `${x.iny}:`), h('button', { 'aria-label': `Prejsť na ${x.nazov}`, onclick: skoc(i) }, x.kratko)]));
+    vymen(document.getElementById('hustota')!, podrobnost());
+  }
   return h('section', {},
-    h('div', { class: 'ovladanie' },
-      h('div', { class: 'skoky', role: 'group', 'aria-label': 'Časť dňa' }, zoradene.map((x, i) => h('button', { class: 'tl', onclick: () => mriezka.scrollTo({ top: i === 0 ? 0 : useky[i][0].offsetTop - 46, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }) }, ikona(x.ikona), x.nazov))),
-      h('div', { class: 'volba' }, ([['Podrobne', true], ['Stručne', false]] as const).map(([n, hodnota]) => h('button', { class: 'tl', 'aria-pressed': String(volby.podrobne === hodnota), onclick: (e: Event) => { volby.podrobne = hodnota; uloz(); prekresli(e); } }, n)))),
+    !siroko && h('div', { class: 'ovladanie' },
+      h('div', { class: 'skoky', role: 'group', 'aria-label': 'Časť dňa' }, zoradene.map((x, i) => h('button', { class: 'tl', onclick: skoc(i) }, ikona(x.ikona), x.nazov))),
+      h('div', { class: 'volba' }, podrobnost())),
     mriezka,
     vsetky.length > v.length && h('button', { class: 'tl viac', onclick: (e: Event) => { stlpcov += STLPCOV_NARAZ; prekresli(e); } }, `Ďalšie stanice (${vsetky.length - v.length})`));
 }

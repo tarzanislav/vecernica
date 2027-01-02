@@ -1,0 +1,175 @@
+{
+ "poznamka": "Čo s odovzdaným výberom urobil program, ktorý relácie sťahuje. Večernica súbor iba číta. Neznámy stav a záznam bez povinného poľa sa berú, ako keby chýbali; keď je relácia dvakrát, platí posledný záznam; podiel platí iba pri stahuje a dovod iba pri nejde.",
+ "subor": {
+  "format": "stav-relacii",
+  "verzia": 1,
+  "kedy": 1798456000,
+  "relacie": [
+   {
+    "stanica": "a",
+    "od": 1798312500,
+    "do": 1798315500,
+    "nazov": "Doktor Hrach",
+    "idStanice": "sk.javor",
+    "stav": "stahuje",
+    "podiel": 0.42
+   },
+   {
+    "stanica": "a",
+    "od": 1798316100,
+    "do": 1798319100,
+    "nazov": "Večer pri jazere",
+    "idStanice": "sk.javor",
+    "stav": "caka"
+   },
+   {
+    "stanica": "b",
+    "od": 1798312500,
+    "do": 1798315500,
+    "nazov": "Zlatá lipa",
+    "stav": "pripravene"
+   },
+   {
+    "stanica": "b",
+    "od": 1798316100,
+    "do": 1798319100,
+    "nazov": "Cesta okolo mlyna",
+    "stav": "hotove",
+    "podiel": 1
+   },
+   {
+    "stanica": "b",
+    "od": 1798319700,
+    "do": 1798322700,
+    "nazov": "Tajomstvo starej veže",
+    "stav": "nejde",
+    "dovod": "Stanica túto reláciu v archíve nemá."
+   },
+   {
+    "stanica": "d",
+    "od": 1798312500,
+    "do": 1798315500,
+    "nazov": "Dvakrát zapísaná",
+    "stav": "caka"
+   },
+   {
+    "stanica": "d",
+    "od": 1798312500,
+    "do": 1798315500,
+    "nazov": "Dvakrát zapísaná",
+    "stav": "stahuje",
+    "podiel": 0.999
+   },
+   {
+    "stanica": "d",
+    "od": 1798316100,
+    "do": 1798319100,
+    "nazov": "Podiel mimo rozsahu",
+    "stav": "stahuje",
+    "podiel": 1.5
+   },
+   {
+    "stanica": "c",
+    "od": 1798312500,
+    "do": 1798315500,
+    "nazov": "Stav z budúcnosti",
+    "stav": "prevadza"
+   },
+   {
+    "stanica": "c",
+    "od": 1798312500,
+    "nazov": "Bez konca",
+    "stav": "caka"
+   }
+  ]
+ },
+ "vysledok": {
+  "kedy": 1798456000,
+  "relacie": [
+   {
+    "stanica": "a",
+    "idStanice": "sk.javor",
+    "od": 1798312500,
+    "do": 1798315500,
+    "nazov": "Doktor Hrach",
+    "stav": "stahuje",
+    "podiel": 0.42,
+    "popis": "sťahuje sa 42 %"
+   },
+   {
+    "stanica": "a",
+    "idStanice": "sk.javor",
+    "od": 1798316100,
+    "do": 1798319100,
+    "nazov": "Večer pri jazere",
+    "stav": "caka",
+    "popis": "čaká na stiahnutie"
+   },
+   {
+    "stanica": "b",
+    "od": 1798312500,
+    "do": 1798315500,
+    "nazov": "Zlatá lipa",
+    "stav": "pripravene",
+    "popis": "pripravené na stiahnutie"
+   },
+   {
+    "stanica": "b",
+    "od": 1798316100,
+    "do": 1798319100,
+    "nazov": "Cesta okolo mlyna",
+    "stav": "hotove",
+    "popis": "stiahnuté"
+   },
+   {
+    "stanica": "b",
+    "od": 1798319700,
+    "do": 1798322700,
+    "nazov": "Tajomstvo starej veže",
+    "stav": "nejde",
+    "dovod": "Stanica túto reláciu v archíve nemá.",
+    "popis": "nedá sa stiahnuť"
+   },
+   {
+    "stanica": "d",
+    "od": 1798312500,
+    "do": 1798315500,
+    "nazov": "Dvakrát zapísaná",
+    "stav": "stahuje",
+    "podiel": 0.999,
+    "popis": "sťahuje sa 99 %"
+   },
+   {
+    "stanica": "d",
+    "od": 1798316100,
+    "do": 1798319100,
+    "nazov": "Podiel mimo rozsahu",
+    "stav": "stahuje",
+    "popis": "sťahuje sa"
+   }
+  ],
+  "vynechane": 2
+ },
+ "parovanie": [
+  {
+   "stanica": "a",
+   "od": 1798312500,
+   "stav": "stahuje"
+  },
+  {
+   "stanica": "a",
+   "od": 1798316100,
+   "stav": "caka"
+  },
+  {
+   "stanica": "b",
+   "od": 1798312500,
+   "stav": "pripravene"
+  },
+  {
+   "stanica": "c",
+   "od": 1798312500,
+   "stav": null
+  }
+ ]
+}

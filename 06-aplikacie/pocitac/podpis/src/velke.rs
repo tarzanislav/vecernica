@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Pôvod a úpravy súboru sú v LICENCIE-TRETICH-STRAN.md.
-//! Veľké celé čísla v aritmetike modulo n (Montgomeryho násobenie) – pre overenie podpisov ECDSA.
+//! Veľké celé čísla v aritmetike modulo n (Montgomeryho násobenie) – pre overenie podpisov RSA a ECDSA.
 //!
 //! Montgomery, P. L.: *Modular multiplication without trial division*, Math. Comp. 44 (1985) 519–521; postup CIOS
 //! podľa Koç, Ç. K., Acar, T., Kaliski, B. S.: *Analyzing and comparing Montgomery multiplication algorithms*, IEEE
@@ -24,7 +24,6 @@ pub fn z_bajtov(b: &[u8]) -> Slova {
 }
 
 /// Slová → presne `dlzka` bajtov vo veľkom endiane; `None`, ak sa číslo nezmestí.
-#[cfg(test)]
 pub fn na_bajty(a: &[u64], dlzka: usize) -> Option<Vec<u8>> {
     let mut v = vec![0u8; dlzka];
     for (i, &slovo) in a.iter().enumerate() {
@@ -143,6 +142,11 @@ impl Modul {
 
     pub fn n(&self) -> &[u64] {
         &self.n
+    }
+
+    /// Počet bitov modulu.
+    pub fn bity(&self) -> usize {
+        bity(&self.n)
     }
 
     /// Montgomeryho súčin a·b·R⁻¹ mod n (a, b < n, dĺžka k).

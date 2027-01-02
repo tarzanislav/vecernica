@@ -1,0 +1,1099 @@
+{
+ "poznamka": "Vety navyše k poziadavky.json: zápor, dĺžka, čas slovom, ďalšie názvy staníc z katalógu a slová, ktoré sa použiť nedali (nevyuzite). V programe je relácia s názvom „Nie je čas spať“.",
+ "teraz": 1798304400,
+ "katalog": [
+  {
+   "id": "sk.javor",
+   "nazov": "Javor",
+   "krajina": "SK",
+   "poradie": 1,
+   "plati": [
+    "SK",
+    "CZ"
+   ]
+  },
+  {
+   "id": "sk.javortamto",
+   "nazov": "Javor Tamto",
+   "krajina": "SK",
+   "poradie": 1,
+   "plati": [
+    "SK",
+    "CZ"
+   ],
+   "aliasy": [
+    "Tamto"
+   ]
+  },
+  {
+   "id": "sk.javorsport",
+   "nazov": "Javor Šport",
+   "krajina": "SK",
+   "poradie": 1,
+   "plati": [
+    "SK",
+    "CZ"
+   ],
+   "aliasyDoma": [
+    "Šport"
+   ]
+  },
+  {
+   "id": "sk.bor",
+   "nazov": "BOR",
+   "krajina": "SK",
+   "poradie": 1,
+   "plati": [
+    "SK",
+    "CZ"
+   ]
+  },
+  {
+   "id": "sk.borko",
+   "nazov": "BORKO",
+   "krajina": "SK",
+   "poradie": 1,
+   "plati": [
+    "SK",
+    "CZ"
+   ],
+   "aliasy": [
+    "BOR BORKO"
+   ]
+  },
+  {
+   "id": "sk.bor24",
+   "nazov": "BOR 24",
+   "krajina": "SK",
+   "poradie": 1,
+   "plati": [
+    "SK",
+    "CZ"
+   ]
+  },
+  {
+   "id": "cz.lp1",
+   "nazov": "LP1",
+   "krajina": "CZ",
+   "poradie": 1,
+   "plati": [
+    "CZ",
+    "SK"
+   ]
+  },
+  {
+   "id": "cz.lp24",
+   "nazov": "LP24",
+   "krajina": "CZ",
+   "poradie": 1,
+   "plati": [
+    "CZ",
+    "SK"
+   ]
+  },
+  {
+   "id": "cz.tvbukov",
+   "nazov": "TV Bukov",
+   "krajina": "CZ",
+   "poradie": 1,
+   "plati": [
+    "CZ",
+    "SK"
+   ],
+   "aliasy": [
+    "Bukov"
+   ]
+  }
+ ],
+ "nazvy": [
+  "nie je cas spat"
+ ],
+ "stanice": [
+  {
+   "id": "sk.javor",
+   "nazov": "Javor",
+   "krajina": "SK",
+   "poradie": 1,
+   "idStanice": "sk.javor"
+  },
+  {
+   "id": "sk.javortamto",
+   "nazov": "Javor Tamto",
+   "krajina": "SK",
+   "poradie": 1,
+   "idStanice": "sk.javortamto"
+  },
+  {
+   "id": "sk.javorsport",
+   "nazov": "Javor Šport",
+   "krajina": "SK",
+   "poradie": 1,
+   "idStanice": "sk.javorsport"
+  },
+  {
+   "id": "sk.bor",
+   "nazov": "BOR",
+   "krajina": "SK",
+   "poradie": 1,
+   "idStanice": "sk.bor"
+  },
+  {
+   "id": "sk.borko",
+   "nazov": "BORKO",
+   "krajina": "SK",
+   "poradie": 1,
+   "idStanice": "sk.borko"
+  },
+  {
+   "id": "sk.bor24",
+   "nazov": "BOR 24",
+   "krajina": "SK",
+   "poradie": 1,
+   "idStanice": "sk.bor24"
+  },
+  {
+   "id": "cz.lp1",
+   "nazov": "LP1",
+   "krajina": "CZ",
+   "poradie": 1,
+   "idStanice": "cz.lp1"
+  },
+  {
+   "id": "cz.lp24",
+   "nazov": "LP24",
+   "krajina": "CZ",
+   "poradie": 1,
+   "idStanice": "cz.lp24"
+  },
+  {
+   "id": "cz.tvbukov",
+   "nazov": "TV Bukov",
+   "krajina": "CZ",
+   "poradie": 1,
+   "idStanice": "cz.tvbukov"
+  }
+ ],
+ "vety": [
+  {
+   "veta": "dnes nič strašidelné",
+   "stitky": [
+    {
+     "popis": "Dnes",
+     "od": 0,
+     "do": 4,
+     "den": true
+    },
+    {
+     "popis": "bez: Horor",
+     "od": 5,
+     "do": 20
+    }
+   ],
+   "nevyuzite": [],
+   "filter": {
+    "bezZanrov": [
+     "horor"
+    ],
+    "dni": [
+     0
+    ]
+   }
+  },
+  {
+   "veta": "nič s vraždou",
+   "stitky": [
+    {
+     "popis": "bez: „vraždou“",
+     "od": 0,
+     "do": 13
+    }
+   ],
+   "nevyuzite": [],
+   "filter": {
+    "bezTextu": [
+     "vrazd"
+    ]
+   }
+  },
+  {
+   "veta": "dnes žiadny horor",
+   "stitky": [
+    {
+     "popis": "Dnes",
+     "od": 0,
+     "do": 4,
+     "den": true
+    },
+    {
+     "popis": "bez: Horor",
+     "od": 5,
+     "do": 17
+    }
+   ],
+   "nevyuzite": [],
+   "filter": {
+    "bezZanrov": [
+     "horor"
+    ],
+    "dni": [
+     0
+    ]
+   }
+  },
+  {
+   "veta": "nič pre deti",
+   "stitky": [
+    {
+     "popis": "bez: Pre deti",
+     "od": 0,
+     "do": 12
+    }
+   ],
+   "nevyuzite": [],
+   "filter": {
+    "bezDruhov": [
+     "deti"
+    ]
+   }
+  },
+  {
+   "veta": "dnes nič",
+   "stitky": [
+    {
+     "popis": "Dnes",
+     "od": 0,
+     "do": 4,
+     "den": true
+    }
+   ],
+   "nevyuzite": [
+    {
+     "slovo": "nič",
+     "od": 5,
+     "do": 8
+    }
+   ],
+   "filter": {
+    "dni": [
+     0
+    ]
+   }
+  },
+  {
+   "veta": "Nie je čas spať",
+   "stitky": [
+    {
+     "popis": "„Nie je čas spať“",
+     "od": 0,
+     "do": 15
+    }
+   ],
+   "nevyuzite": [],
+   "filter": {
+    "text": [
+     [
+      "nie je cas spat"
+     ]
+    ]
+   }
+  },
+  {
+   "veta": "film na 2 hodiny",
+   "stitky": [
+    {
+     "popis": "Film",
+     "od": 0,
+     "do": 4
+    },
+    {
+     "popis": "okolo 2 h",
+     "od": 5,
+     "do": 16
+    }
+   ],
+   "nevyuzite": [],
+   "filter": {
+    "druhy": [
+     "film"
+    ],
+    "dlzkaOd": 96,
+    "dlzkaDo": 144
+   }
+  },
+  {
+   "veta": "niečo na 90 minút",
+   "stitky": [
+    {
+     "popis": "okolo 90 min",
+     "od": 6,
+     "do": 17
+    }
+   ],
+   "nevyuzite": [],
+   "filter": {
+    "dlzkaOd": 72,
+    "dlzkaDo": 108
+   }
+  },
+  {
+   "veta": "film na hodinu",
+   "stitky": [
+    {
+     "popis": "Film",
+     "od": 0,
+     "do": 4
+    },
+    {
+     "popis": "okolo 1 h",
+     "od": 5,
+     "do": 14
+    }
+   ],
+   "nevyuzite": [],
+   "filter": {
+    "druhy": [
+     "film"
+    ],
+    "dlzkaOd": 48,
+    "dlzkaDo": 72
+   }
+  },
+  {
+   "veta": "dvojhodinový film",
+   "stitky": [
+    {
+     "popis": "okolo 2 h",
+     "od": 0,
+     "do": 12
+    },
+    {
+     "popis": "Film",
+     "od": 13,
+     "do": 17
+    }
+   ],
+   "nevyuzite": [],
+   "filter": {
+    "druhy": [
+     "film"
+    ],
+    "dlzkaOd": 96,
+    "dlzkaDo": 144
+   }
+  },
+  {
+   "veta": "film 90 minút",
+   "stitky": [
+    {
+     "popis": "Film",
+     "od": 0,
+     "do": 4
+    },
+    {
+     "popis": "okolo 90 min",
+     "od": 5,
+     "do": 13
+    }
+   ],
+   "nevyuzite": [],
+   "filter": {
+    "druhy": [
+     "film"
+    ],
+    "dlzkaOd": 72,
+    "dlzkaDo": 108
+   }
+  },
+  {
+   "veta": "film pred 2 hodinami",
+   "stitky": [
+    {
+     "popis": "Film",
+     "od": 0,
+     "do": 4
+    },
+    {
+     "popis": "pred 120 min",
+     "od": 5,
+     "do": 20
+    }
+   ],
+   "nevyuzite": [],
+   "filter": {
+    "druhy": [
+     "film"
+    ],
+    "beziO": -120
+   }
+  },
+  {
+   "veta": "film do 22 hodiny",
+   "stitky": [
+    {
+     "popis": "Film",
+     "od": 0,
+     "do": 4
+    },
+    {
+     "popis": "skončí do 22:00",
+     "od": 5,
+     "do": 17
+    }
+   ],
+   "nevyuzite": [],
+   "filter": {
+    "druhy": [
+     "film"
+    ],
+    "skoncitDo": 1320
+   }
+  },
+  {
+   "veta": "film o 8 hodine",
+   "stitky": [
+    {
+     "popis": "Film",
+     "od": 0,
+     "do": 4
+    },
+    {
+     "popis": "okolo 20:00",
+     "od": 5,
+     "do": 15
+    }
+   ],
+   "nevyuzite": [],
+   "filter": {
+    "druhy": [
+     "film"
+    ],
+    "zacatOd": 1170,
+    "zacatDo": 1245
+   }
+  },
+  {
+   "veta": "film o 20. hodine",
+   "stitky": [
+    {
+     "popis": "Film",
+     "od": 0,
+     "do": 4
+    },
+    {
+     "popis": "okolo 20:00",
+     "od": 5,
+     "do": 17
+    }
+   ],
+   "nevyuzite": [],
+   "filter": {
+    "druhy": [
+     "film"
+    ],
+    "zacatOd": 1170,
+    "zacatDo": 1245
+   }
+  },
+  {
+   "veta": "film 2",
+   "stitky": [
+    {
+     "popis": "Film",
+     "od": 0,
+     "do": 4
+    }
+   ],
+   "nevyuzite": [
+    {
+     "slovo": "2",
+     "od": 5,
+     "do": 6
+    }
+   ],
+   "filter": {
+    "druhy": [
+     "film"
+    ]
+   }
+  },
+  {
+   "veta": "film na Tamto",
+   "stitky": [
+    {
+     "popis": "Film",
+     "od": 0,
+     "do": 4
+    },
+    {
+     "popis": "Javor Tamto",
+     "od": 5,
+     "do": 13
+    }
+   ],
+   "nevyuzite": [],
+   "filter": {
+    "druhy": [
+     "film"
+    ],
+    "stanice": [
+     "sk.javortamto"
+    ]
+   }
+  },
+  {
+   "veta": "film Tamto",
+   "stitky": [
+    {
+     "popis": "Film",
+     "od": 0,
+     "do": 4
+    },
+    {
+     "popis": "Javor Tamto",
+     "od": 5,
+     "do": 10
+    }
+   ],
+   "nevyuzite": [],
+   "filter": {
+    "druhy": [
+     "film"
+    ],
+    "stanice": [
+     "sk.javortamto"
+    ]
+   }
+  },
+  {
+   "veta": "film tamto",
+   "stitky": [
+    {
+     "popis": "Film",
+     "od": 0,
+     "do": 4
+    },
+    {
+     "popis": "„tamto“",
+     "od": 5,
+     "do": 10
+    }
+   ],
+   "nevyuzite": [],
+   "filter": {
+    "druhy": [
+     "film"
+    ],
+    "text": [
+     [
+      "tamt"
+     ]
+    ]
+   }
+  },
+  {
+   "veta": "film okrem Tamta",
+   "stitky": [
+    {
+     "popis": "Film",
+     "od": 0,
+     "do": 4
+    },
+    {
+     "popis": "bez: Javor Tamto",
+     "od": 5,
+     "do": 16
+    }
+   ],
+   "nevyuzite": [],
+   "filter": {
+    "druhy": [
+     "film"
+    ],
+    "bezStanic": [
+     "sk.javortamto"
+    ]
+   }
+  },
+  {
+   "veta": "film na Bukove",
+   "stitky": [
+    {
+     "popis": "Film",
+     "od": 0,
+     "do": 4
+    },
+    {
+     "popis": "TV Bukov",
+     "od": 5,
+     "do": 14
+    }
+   ],
+   "nevyuzite": [],
+   "filter": {
+    "druhy": [
+     "film"
+    ],
+    "stanice": [
+     "cz.tvbukov"
+    ]
+   }
+  },
+  {
+   "veta": "film na Televízii Bukov",
+   "stitky": [
+    {
+     "popis": "Film",
+     "od": 0,
+     "do": 4
+    },
+    {
+     "popis": "TV Bukov",
+     "od": 18,
+     "do": 23
+    }
+   ],
+   "nevyuzite": [],
+   "filter": {
+    "druhy": [
+     "film"
+    ],
+    "stanice": [
+     "cz.tvbukov"
+    ]
+   }
+  },
+  {
+   "veta": "na stanici Tamto",
+   "stitky": [
+    {
+     "popis": "Javor Tamto",
+     "od": 11,
+     "do": 16
+    }
+   ],
+   "nevyuzite": [],
+   "filter": {
+    "stanice": [
+     "sk.javortamto"
+    ]
+   }
+  },
+  {
+   "veta": "film na lp 1",
+   "stitky": [
+    {
+     "popis": "Film",
+     "od": 0,
+     "do": 4
+    },
+    {
+     "popis": "LP1",
+     "od": 5,
+     "do": 12
+    }
+   ],
+   "nevyuzite": [],
+   "filter": {
+    "druhy": [
+     "film"
+    ],
+    "stanice": [
+     "cz.lp1"
+    ]
+   }
+  },
+  {
+   "veta": "na LP 24",
+   "stitky": [
+    {
+     "popis": "LP24",
+     "od": 0,
+     "do": 8
+    }
+   ],
+   "nevyuzite": [],
+   "filter": {
+    "stanice": [
+     "cz.lp24"
+    ]
+   }
+  },
+  {
+   "veta": "bor24",
+   "stitky": [
+    {
+     "popis": "BOR 24",
+     "od": 0,
+     "do": 5
+    }
+   ],
+   "nevyuzite": [],
+   "filter": {
+    "stanice": [
+     "sk.bor24"
+    ]
+   }
+  },
+  {
+   "veta": "film na Borke",
+   "stitky": [
+    {
+     "popis": "Film",
+     "od": 0,
+     "do": 4
+    },
+    {
+     "popis": "BOR",
+     "od": 5,
+     "do": 13
+    }
+   ],
+   "nevyuzite": [],
+   "filter": {
+    "druhy": [
+     "film"
+    ],
+    "stanice": [
+     "sk.bor"
+    ]
+   }
+  },
+  {
+   "veta": "film na Borku",
+   "stitky": [
+    {
+     "popis": "Film",
+     "od": 0,
+     "do": 4
+    },
+    {
+     "popis": "BORKO",
+     "od": 5,
+     "do": 13
+    }
+   ],
+   "nevyuzite": [],
+   "filter": {
+    "druhy": [
+     "film"
+    ],
+    "stanice": [
+     "sk.borko"
+    ]
+   }
+  },
+  {
+   "veta": "krimi na Tamto, Bukove alebo Borke",
+   "stitky": [
+    {
+     "popis": "Krimi",
+     "od": 0,
+     "do": 5
+    },
+    {
+     "popis": "Javor Tamto",
+     "od": 6,
+     "do": 14
+    },
+    {
+     "popis": "TV Bukov",
+     "od": 16,
+     "do": 22
+    },
+    {
+     "popis": "BOR",
+     "od": 29,
+     "do": 34
+    }
+   ],
+   "nevyuzite": [],
+   "filter": {
+    "zanre": [
+     "krimi"
+    ],
+    "stanice": [
+     "sk.javortamto",
+     "cz.tvbukov",
+     "sk.bor"
+    ]
+   }
+  },
+  {
+   "veta": "niečo na šport",
+   "stitky": [
+    {
+     "popis": "Šport",
+     "od": 9,
+     "do": 14
+    }
+   ],
+   "nevyuzite": [],
+   "filter": {
+    "druhy": [
+     "sport"
+    ]
+   }
+  },
+  {
+   "veta": "na Šport",
+   "stitky": [
+    {
+     "popis": "Javor Šport",
+     "od": 0,
+     "do": 8
+    }
+   ],
+   "nevyuzite": [],
+   "filter": {
+    "stanice": [
+     "sk.javorsport"
+    ]
+   }
+  },
+  {
+   "veta": "film okolo ôsmej",
+   "stitky": [
+    {
+     "popis": "Film",
+     "od": 0,
+     "do": 4
+    },
+    {
+     "popis": "okolo 20:00",
+     "od": 5,
+     "do": 16
+    }
+   ],
+   "nevyuzite": [],
+   "filter": {
+    "druhy": [
+     "film"
+    ],
+    "zacatOd": 1170,
+    "zacatDo": 1245
+   }
+  },
+  {
+   "veta": "film okolo 20:15",
+   "stitky": [
+    {
+     "popis": "Film",
+     "od": 0,
+     "do": 4
+    },
+    {
+     "popis": "okolo 20:15",
+     "od": 5,
+     "do": 16
+    }
+   ],
+   "nevyuzite": [],
+   "filter": {
+    "druhy": [
+     "film"
+    ],
+    "zacatOd": 1185,
+    "zacatDo": 1260
+   }
+  },
+  {
+   "veta": "krimi okolo polnoci",
+   "stitky": [
+    {
+     "popis": "Krimi",
+     "od": 0,
+     "do": 5
+    },
+    {
+     "popis": "okolo polnoci",
+     "od": 6,
+     "do": 19
+    }
+   ],
+   "nevyuzite": [],
+   "filter": {
+    "zanre": [
+     "krimi"
+    ],
+    "zacatOd": 1410,
+    "zacatDo": 1485
+   }
+  },
+  {
+   "veta": "film pre celú rodinu",
+   "stitky": [
+    {
+     "popis": "Film",
+     "od": 0,
+     "do": 4
+    },
+    {
+     "popis": "Pre celú rodinu",
+     "od": 5,
+     "do": 20
+    }
+   ],
+   "nevyuzite": [],
+   "filter": {
+    "druhy": [
+     "film"
+    ],
+    "zanre": [
+     "rodinny",
+     "rozpravka",
+     "animovany"
+    ]
+   }
+  },
+  {
+   "veta": "starý film",
+   "stitky": [
+    {
+     "popis": "staré, do roku 1990",
+     "od": 0,
+     "do": 5
+    },
+    {
+     "popis": "Film",
+     "od": 6,
+     "do": 10
+    }
+   ],
+   "nevyuzite": [],
+   "filter": {
+    "druhy": [
+     "film"
+    ],
+    "rokDo": 1990
+   }
+  },
+  {
+   "veta": "starý český film",
+   "stitky": [
+    {
+     "popis": "staré, do roku 1990",
+     "od": 0,
+     "do": 5
+    },
+    {
+     "popis": "Česká výroba",
+     "od": 6,
+     "do": 11
+    },
+    {
+     "popis": "Film",
+     "od": 12,
+     "do": 16
+    }
+   ],
+   "nevyuzite": [],
+   "filter": {
+    "druhy": [
+     "film"
+    ],
+    "krajiny": [
+     "CZ"
+    ],
+    "rokDo": 1990
+   }
+  },
+  {
+   "veta": "nový slovenský film",
+   "stitky": [
+    {
+     "popis": "od roku 2024",
+     "od": 0,
+     "do": 4
+    },
+    {
+     "popis": "Slovenská výroba",
+     "od": 5,
+     "do": 14
+    },
+    {
+     "popis": "Film",
+     "od": 15,
+     "do": 19
+    }
+   ],
+   "nevyuzite": [],
+   "filter": {
+    "druhy": [
+     "film"
+    ],
+    "krajiny": [
+     "SK"
+    ],
+    "rokOd": 2024
+   }
+  },
+  {
+   "veta": "žiadne staré filmy",
+   "stitky": [
+    {
+     "popis": "bez: staré, do roku 1990",
+     "od": 0,
+     "do": 12
+    },
+    {
+     "popis": "Film",
+     "od": 13,
+     "do": 18
+    }
+   ],
+   "nevyuzite": [],
+   "filter": {
+    "druhy": [
+     "film"
+    ],
+    "rokOd": 1991
+   }
+  },
+  {
+   "veta": "čiernobiely film",
+   "stitky": [
+    {
+     "popis": "asi čiernobiele, do roku 1965",
+     "od": 0,
+     "do": 11
+    },
+    {
+     "popis": "Film",
+     "od": 12,
+     "do": 16
+    }
+   ],
+   "nevyuzite": [],
+   "filter": {
+    "druhy": [
+     "film"
+    ],
+    "rokDo": 1965
+   }
+  },
+  {
+   "veta": "film v pôvodnom znení",
+   "stitky": [
+    {
+     "popis": "Film",
+     "od": 0,
+     "do": 4
+    },
+    {
+     "popis": "V pôvodnom znení",
+     "od": 5,
+     "do": 21
+    }
+   ],
+   "nevyuzite": [],
+   "filter": {
+    "druhy": [
+     "film"
+    ],
+    "priznaky": [
+     "povodne"
+    ]
+   }
+  }
+ ]
+}

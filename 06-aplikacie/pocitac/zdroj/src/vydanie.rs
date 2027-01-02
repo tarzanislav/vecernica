@@ -7,7 +7,8 @@ use std::io::{self, Read};
 use serde::{Deserialize, Serialize};
 
 use crate::podpis::{self, Kluce};
-use crate::sifry::sha2::Sha256;
+use vecernica_podpis::Odtlacok as _;
+use vecernica_podpis::sha2::Sha256;
 
 /// Server a miesto, kde sú vydania. Adresa je v programe napevno.
 pub const SERVER: &str = "github.com";
@@ -115,7 +116,8 @@ impl Subor {
             && !self.nazov.starts_with('.')
             && self.nazov.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'.')
             && (1..=1 << 30).contains(&self.velkost)
-            && podpis::hex::<32>(&self.sha256).is_some()
+            && self.sha256.len() == 64
+            && self.sha256.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
     }
 
     /// Je to presne ten súbor, ktorý bol podpísaný?
