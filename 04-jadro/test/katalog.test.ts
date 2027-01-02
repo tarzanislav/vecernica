@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
-import { hladkaj, jeIdStanice, pripravKatalog, rovnakaStanica, rozpoznajStanicu, zaradStanicu } from '../index.ts';
+import { hladkaj, jeIdStanice, pripravKatalog, rovnakaStanica, rozpoznajStanicu } from '../index.ts';
 import type { ZaznamStanice } from '../index.ts';
 
 const subor = new URL('../../03-data/stanice.json', import.meta.url);
@@ -29,28 +29,6 @@ test('každá stanica sa spozná pod svojím názvom aj pod každým ďalším n
     const krajina = s.krajina ?? 'CZ';
     for (const n of [s.nazov, ...(s.aliasy ?? []), ...(s.aliasyDoma ?? [])]) for (const pripona of ['', ' HD', ' SD', ' 4K']) assert.equal(id(n + pripona, '', krajina), s.id, `${n}${pripona} ${krajina}`);
   }
-});
-
-test('pripravené stanice sa zaradia, trvalé označenie však ešte nedostanú', () => {
-  const nove = JSON.parse(readFileSync(new URL('../../03-data/stanice-pripravene.json', import.meta.url), 'utf8')) as { format: string; stanice: (ZaznamStanice & { za: string })[] };
-  assert.equal(nove.format, 'stanice-pripravene');
-  const zname = new Set(katalog.stanice.map((s) => s.id)), ids = nove.stanice.map((s) => s.id);
-  assert.equal(new Set(ids).size, ids.length);
-  for (const s of nove.stanice) {
-    assert.ok(jeIdStanice(s.id) && zname.has(s.za), s.id);
-    assert.equal(s.id.slice(0, 2), (s.krajina ?? 'CS').toLowerCase(), s.id);
-    assert.ok(s.plati.every((k) => /^[A-Z]{2}$/.test(k)) && (!s.krajina || s.plati.includes(s.krajina)), s.id);
-    for (const n of [s.nazov, ...(s.aliasy ?? [])]) for (const pripona of ['', ' HD']) {
-      assert.equal(id(n + pripona), undefined, n);
-      assert.equal(zaradStanicu('', n + pripona).poradie, s.poradie, n);
-    }
-  }
-  const poradie = (...mena: string[]) => mena.map((n) => zaradStanicu('', n).vyznam);
-  const [filmbox, emotion, filmeurope, tv7] = poradie('FilmBox', 'FilmBox+ Emotion', 'Film Europe', 'TV7');
-  assert.ok(filmbox < emotion && Math.abs(emotion - filmbox) < 1 && filmeurope !== emotion);
-  // Všeobecný názov bez krajiny nepatrí nikomu.
-  assert.ok(tv7 >= 900);
-  assert.equal(zaradStanicu('TV7.sk', 'TV7').poradie, 1);
 });
 
 test('zverejnené označenie sa nestratí ani nezmení význam', (t) => {

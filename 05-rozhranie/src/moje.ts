@@ -11,7 +11,7 @@ import { zoStranok } from './stranky.ts';
 export const NAZOV_MOJE = 'od tvojho poskytovateľa';
 
 /** Zvýši sa, keď sa zmení čítanie súboru: uložené EPG sa potom raz prečíta znova, sťahovať ho netreba. */
-const CITANIE = 3;
+const CITANIE = 2;
 
 let nacitava = false;
 /** Načíta čerstvý program, ak nejaký je. Vráti, či divák vidí svoje EPG. */

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { Poradie, Stanica } from '../../../03-data/schema/program.ts';
 import katalog from '../../../03-data/stanice.json' with { type: 'json' };
-import pripravene from '../../../03-data/stanice-pripravene.json' with { type: 'json' };
 import { hladkaj } from '../hladanie/text.ts';
 
 /**
@@ -82,13 +81,6 @@ export function pripravKatalog(stanice: ZaznamStanice[]): Katalog {
   return k;
 }
 const KATALOG = pripravKatalog(katalog.stanice as unknown as ZaznamStanice[]);
-/**
- * Stanice, ktoré vieme zaradiť, trvalé označenie však ešte nedostanú. Programy, ktoré si vymieňajú
- * Môj TV program, ho musia začať používať naraz, inak by jeden druhému stanicu zmazal.
- */
-const PRIPRAVENE = pripravKatalog(pripravene.stanice as unknown as ZaznamStanice[]);
-/** Pripravená stanica ide hneď za tú, ku ktorej patrí. */
-const VYZNAM_PRIPRAVENYCH = new Map(pripravene.stanice.map((s, i) => [s.id, katalog.stanice.findIndex((x) => x.id === s.za) + (i + 1) / 1000]));
 
 /** Verejný názov stanice s trvalým označením, aj s časovým posunom. Neznáme označenie nemá názov. */
 export function nazovZKatalogu(id: string): string | undefined {
@@ -234,8 +226,6 @@ export function rovnakaStanica(id: string, nazov: string): string {
 /** Zaradí stanicu podľa názvu a id. Menší význam znamená dôležitejšiu stanicu. */
 export function zaradStanicu(id: string, nazov: string): { poradie: Poradie; krajina?: string; vyznam: number; idStanice?: string } {
   const v = hladaj({ nazov, tvgId: id }, KATALOG);
-  const c = v.z ? undefined : hladaj({ nazov, tvgId: id }, PRIPRAVENE);
-  if (c?.z && !c.nejasne) return { poradie: c.z.poradie, vyznam: VYZNAM_PRIPRAVENYCH.get(c.z.id)!, ...(c.z.krajina ? { krajina: c.z.krajina } : {}) };
   const krajina = v.z?.krajina ?? v.krajina;
   const poradie: Poradie = v.z ? v.z.poradie
     : krajina === 'SK' || krajina === 'CZ' ? 1
